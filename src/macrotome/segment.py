@@ -59,7 +59,7 @@ class Result:
 def read_slide(path: Path | str, mpp: float = MPP, base_mpp: float | None = None) -> tuple[np.ndarray, float]:
     """RGB image of a whole slide at ``mpp`` µm/px and the slide's own (level 0) µm/px.
 
-    TIFF files are read with tifffile in strips (flat TIFFs larger than memory work too), other formats (SVS, NDPI,
+    TIFF files are read with tifffile (flat TIFFs larger than memory go through in strips), other formats (SVS, NDPI,
     MRXS, SCN, ...) with OpenSlide from the finest pyramid level that is not coarser than ``mpp``. Unscanned areas
     become white. ``base_mpp`` overrides the slide's own resolution when it is missing or wrong.
     """

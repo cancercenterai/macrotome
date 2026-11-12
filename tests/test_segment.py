@@ -1,5 +1,6 @@
 import json
 
+import cv2
 import numpy as np
 import tifffile
 from shapely.geometry import shape
@@ -59,6 +60,41 @@ def test_read_slide_resamples_tiff_to_8um(tmp_path):
     assert base == 2.0
     assert out.shape == (200, 300, 3)
     assert tuple(out[100, 150]) == (200, 60, 120)
+
+
+def _write_pyramid(path, img, mpp, levels=3):
+    """Uncompressed tiled RGB pyramid with 2x sub-resolutions and resolution tags."""
+    with tifffile.TiffWriter(path) as tif:
+        for i in range(levels):
+            if i:
+                img = cv2.resize(img, (img.shape[1] // 2, img.shape[0] // 2), interpolation=cv2.INTER_AREA)
+            px_per_cm = 1e4 / (mpp * 2**i)
+            extra = {"subfiletype": 1} if i else {"subifds": levels - 1}
+            tif.write(img, photometric="rgb", tile=(256, 256), resolution=(px_per_cm, px_per_cm),
+                      resolutionunit="CENTIMETER", **extra)
+
+
+def test_read_slide_reads_a_pyramid_whose_base_is_already_coarse(tmp_path):
+    """Level 0 of a pyramid is the level to read when the slide is stored near the target resolution: opening
+    that level used to give a group of all levels and failed with ``TypeError: path=slice(...)``."""
+    img = np.random.default_rng(0).integers(0, 255, (1100, 1300, 3), dtype=np.uint8)
+    path = tmp_path / "coarse.tif"
+    _write_pyramid(path, img, 8.0)  # levels at 8, 16, 32 µm/px
+    out, base = read_slide(path)
+    assert base == 8.0
+    assert np.array_equal(out, img)
+
+
+def test_read_slide_enlarges_bilinearly(tmp_path):
+    """A slide coarser than 8 µm/px is enlarged in one bilinear resize, the way the models saw such slides."""
+    yy, xx = np.mgrid[0:900, 0:1000]
+    img = np.stack([(yy * 7 + xx * 3) % 256, (xx * 5) % 256, (yy * 11) % 256], -1).astype(np.uint8)
+    path = tmp_path / "ten.tif"
+    _write_pyramid(path, img, 10.0)
+    out, base = read_slide(path)
+    assert base == 10.0
+    assert out.shape == (1125, 1250, 3)
+    assert np.array_equal(out, cv2.resize(img, (1250, 1125), interpolation=cv2.INTER_LINEAR))
 
 
 def test_segformer_predict_tiles_match_one_pass_shape():

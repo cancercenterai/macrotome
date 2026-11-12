@@ -13,6 +13,7 @@ import zarr
 
 _UNIT_TO_UM = {2: 25_400.0, 3: 10_000.0}  # TIFF ResolutionUnit: inch, centimetre
 _STRIP_ROWS = 512
+_WHOLE_LEVEL_PX = 1 << 28  # levels up to this many pixels (0.8 GB as RGB) are resampled in one call, larger in strips
 
 
 @dataclass(frozen=True)
@@ -49,8 +50,10 @@ def read_at_mpp(path: Path | str, target_mpp: float, base_mpp: float | None = No
     """Read a whole slide resampled to ``target_mpp``.
 
     Reads the coarsest pyramid level that is still at least as fine as the
-    target and area-downsamples it in horizontal strips, so slides without a
-    pyramid do not need to fit in memory at full resolution.
+    target and resamples it: area averaging when shrinking, bilinear when the
+    slide is coarser than the target. Levels too large for one call go through
+    in horizontal strips, so slides without a pyramid do not need to fit in
+    memory at full resolution.
 
     Parameters
     ----------
@@ -102,7 +105,7 @@ def _read_openslide(path: Path | str, target_mpp: float, base_mpp: float | None,
         rgba = np.asarray(region)
         # Transparent (unscanned) pixels become white, like glass.
         rgb = np.where(rgba[..., 3:4] == 0, 255, rgba[..., :3]).astype(np.uint8)
-        out[r0:r1] = cv2.resize(rgb, (out_w, r1 - r0), interpolation=cv2.INTER_AREA)
+        out[r0:r1] = cv2.resize(rgb, (out_w, r1 - r0), interpolation=cv2.INTER_AREA if out_w < lw else cv2.INTER_LINEAR)
     slide.close()
     return out, base_mpp, out_w / w0
 
@@ -118,14 +121,20 @@ def _read_tifffile(path: Path | str, target_mpp: float, base_mpp: float | None):
         h0, w0 = lv[0].height, lv[0].width
         out_h = max(1, round(h0 * base_mpp / target_mpp))
         out_w = max(1, round(w0 * base_mpp / target_mpp))
-        store = tif.series[0].levels[src.index].aszarr()
+        # ``levels[0].aszarr()`` of a pyramid is a group of all levels, not an array: ask for the level by index
+        store = tif.series[0].aszarr(level=src.index)
         arr = zarr.open(store, mode="r")
-        out = np.empty((out_h, out_w, 3), dtype=np.uint8)
-        fy = src.height / out_h
-        for r0 in range(0, out_h, _STRIP_ROWS):
-            r1 = min(r0 + _STRIP_ROWS, out_h)
-            s0, s1 = math.floor(r0 * fy), min(math.ceil(r1 * fy), src.height)
-            strip = np.asarray(arr[s0:s1])[..., :3]
-            out[r0:r1] = cv2.resize(strip, (out_w, r1 - r0), interpolation=cv2.INTER_AREA)
+        # enlarging (a slide coarser than the target): bilinear, as the models were trained and evaluated
+        interp = cv2.INTER_AREA if out_w < src.width else cv2.INTER_LINEAR
+        if src.height * src.width <= _WHOLE_LEVEL_PX:
+            out = cv2.resize(np.asarray(arr[:])[..., :3], (out_w, out_h), interpolation=interp)
+        else:
+            out = np.empty((out_h, out_w, 3), dtype=np.uint8)
+            fy = src.height / out_h
+            for r0 in range(0, out_h, _STRIP_ROWS):
+                r1 = min(r0 + _STRIP_ROWS, out_h)
+                s0, s1 = math.floor(r0 * fy), min(math.ceil(r1 * fy), src.height)
+                strip = np.asarray(arr[s0:s1])[..., :3]
+                out[r0:r1] = cv2.resize(strip, (out_w, r1 - r0), interpolation=interp)
         store.close()
     return out, base_mpp, out_w / w0
