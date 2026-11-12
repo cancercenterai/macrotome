@@ -1,0 +1,42 @@
+[project]
+name = "macrotome"
+version = "0.1.0"
+description = "Tissue, pen and image-quality segmentation for whole-slide images"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Cancer Center AI" }]
+requires-python = ">=3.11"
+keywords = ["pathology", "whole-slide image", "tissue segmentation", "pen marks", "quality control"]
+dependencies = [
+    "huggingface-hub>=2.2.0",
+    "imagecodecs>=2026.3.6",
+    "numpy>=2.4.6",
+    "opencv-python-headless>=5.0.0.93",
+    "openslide-bin>=4.0.1.2",
+    "openslide-python>=1.4.6",
+    "shapely>=2.2.0",
+    "tifffile>=2026.3.3",
+    "zarr>=3.1.6",
+]
+
+[project.optional-dependencies]
+segformer = ["segmentation-models-pytorch>=0.5.0", "torch>=2.10.0"]
+sam = ["torch>=2.10.0", "torchvision>=0.25.0", "transformers==5.20.2"]
+
+[project.scripts]
+macrotome = "macrotome:main"
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=9.1.1", "ruff>=0.17.1"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
