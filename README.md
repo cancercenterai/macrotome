@@ -29,12 +29,12 @@ quality behaviour, and in what else their weights can do.
 | Parameters | 25 M | 74 M | 848 M (13 M trained) |
 | Model time, 50 × 25 mm slide, RTX 3090 | **2 s** (3.3 GB) | **2 s** | 10 s |
 | Same slide, 24 CPU cores | **70 s** | 20 min | not measured |
-| Tissue Dice median / p10, held-out | **0.985** / 0.952 | 0.984 / 0.949 | 0.984 / **0.953** |
+| Tissue Dice median / p10, held-out | **0.985** / 0.954 | 0.984 / 0.951 | 0.984 / **0.958** |
 | Tissue Dice p10, TwI test / Conflux | 0.972 / 0.930 | **0.979** / **0.936** | 0.975 / 0.927 |
 | False tissue, held-out (mm²/slide) | **3.7** | 5.3 | 3.9 |
-| Pen F1, held-out | **0.932** | 0.897 | 0.926 |
+| Pen F1, held-out | **0.938** | 0.903 | 0.932 |
 | Pen F1, prostate biopsies (thin marks) | **0.89** | 0.55 | 0.47 |
-| Quality precision / recall, held-out | 0.64 / **0.79** | 0.77 / 0.66 | **0.78** / 0.58 |
+| Quality precision / recall, held-out | 0.71 / **0.79** | 0.83 / 0.65 | **0.87** / 0.59 |
 | Click prompts: IoU after 1 click → after 8 | – | 0.67 → **0.86** | **0.70** → 0.80 |
 | Text prompts ("red ink", "air bubble") | – | – | yes |
 | Install | `macrotome[segformer]` | `macrotome[sam]` | `macrotome[sam]` + access to gated `facebook/sam3` |
@@ -48,10 +48,10 @@ A MiT-B2 encoder with SegFormer's decoder and three sigmoid heads, trained from 
 
 - **Fast and light:** 2 s per slide on a GPU in 2048 px tiles with 3.3 GB of memory, about a minute on a CPU. A whole
   slide also fits in one pass (0.8 GB per megapixel) and scores the same.
-- **Best pen detection:** highest pen F1 on the held-out set (0.932) and the only model that finds the thin
+- **Best pen detection:** highest pen F1 on the held-out set (0.938) and the only model that finds the thin
   asterisks and dots next to prostate biopsies (0.89 against 0.55 and 0.47).
-- **Least tissue on glass** of the three (3.7 mm² per slide on the held-out set); small-fragment recall 0.876.
-- **Weak points:** quality leans to recall and marks more faint texture than the SAM models (precision 0.64);
+- **Least tissue on glass** of the three (3.7 mm² per slide on the held-out set); small-fragment recall 0.889.
+- **Weak points:** quality leans to recall and marks more faint texture than the SAM models (precision 0.71);
   boundary F slightly below SAM 2.1. No prompts.
 
 ### SAM 2.1 tuned
@@ -65,7 +65,7 @@ trained on clicks and boxes with micro-SAM's interactive recipe.
 - **Best click refinement:** from 0.67 IoU after one click to 0.86 after eight correction clicks (released SAM 2.1:
   0.59 → 0.68). A box gives 0.78, 0.87 after eight clicks. The weights load into transformers' `Sam2Model`, so
   points and boxes go through its usual prompt interface.
-- **Balanced quality:** precision 0.77 at recall 0.66 (quality F1 0.708, the same as SegFormer's).
+- **Balanced quality:** precision 0.83 at recall 0.65 (quality F1 0.725; SegFormer 0.748).
 - **As fast as SegFormer on a GPU** (2 s per slide), but 20 minutes on a CPU.
 - **Weak points:** misses thin pen marks next to biopsies (pen F1 0.55 there); most false tissue of the three (5.3
   mm² per slide).
@@ -78,9 +78,9 @@ SAM 3 with LoRA adapters (rank 16) and three learned layer prompts, started from
 - **Open-vocabulary prompts on the same base model:** without the adapters, SAM 3 answers text prompts for any
   visible concept ("red ink", "blue ink", "air bubble") and exemplar boxes as released; with them, the three
   learned layers.
-- **Most precise quality layer** (0.78), with held-out tissue Dice p10 level with SegFormer (0.953).
+- **Most precise quality layer** (0.87), with held-out tissue Dice p10 level with SegFormer (0.958).
 - **Best first click:** 0.70 IoU from one click, 0.80 from a box.
-- **Weak points:** 5× slower than SAM 2.1 (10 s per slide on a GPU, impractical on a CPU); quality recall 0.58;
+- **Weak points:** 5× slower than SAM 2.1 (10 s per slide on a GPU, impractical on a CPU); quality recall 0.59;
   corrections help less than with SAM 2.1 (0.80 after eight clicks); SAM 3's base weights are gated and come under
   Meta's SAM License.
 
@@ -106,13 +106,13 @@ over the pixels of all slides of a set.
 
 | Held-out, 98 slides | Dice median | Dice p10 | Boundary F | False tissue (mm²/slide) | Small-fragment recall |
 |---|---|---|---|---|---|
-| **SegFormer (macrotome)** | 0.985 | 0.952 | 0.720 | 3.7 | 0.876 |
-| **SAM 2.1 tuned (macrotome)** | 0.984 | 0.949 | 0.729 | 5.3 | 0.853 |
-| **SAM 3 tuned (macrotome)** | 0.984 | 0.953 | 0.701 | 3.9 | 0.869 |
-| [SlideSegmenter](https://github.com/RTLucassen/slidesegmenter) | 0.951 | 0.768 | 0.265 | 13.9 | 0.859 |
-| [GrandQC](https://github.com/cpath-ukk/grandqc) tissue | 0.948 | 0.088 | 0.482 | 13.5 | 0.707 |
-| [HEST](https://github.com/mahmoodlab/HEST) tissue | 0.923 | 0.658 | 0.195 | 4.0 | 0.436 |
-| Otsu | 0.812 | 0.258 | 0.144 | 19.0 | 0.548 |
+| **SegFormer (macrotome)** | 0.985 | 0.954 | 0.721 | 3.7 | 0.889 |
+| **SAM 2.1 tuned (macrotome)** | 0.984 | 0.951 | 0.729 | 5.3 | 0.859 |
+| **SAM 3 tuned (macrotome)** | 0.984 | 0.958 | 0.701 | 3.9 | 0.882 |
+| [SlideSegmenter](https://github.com/RTLucassen/slidesegmenter) | 0.951 | 0.751 | 0.265 | 14.2 | 0.863 |
+| [GrandQC](https://github.com/cpath-ukk/grandqc) tissue | 0.948 | 0.088 | 0.482 | 13.7 | 0.707 |
+| [HEST](https://github.com/mahmoodlab/HEST) tissue | 0.914 | 0.658 | 0.193 | 4.1 | 0.450 |
+| Otsu | 0.812 | 0.258 | 0.143 | 19.2 | 0.552 |
 
 Other sets (Dice median / p10, false tissue mm²/slide):
 
@@ -138,10 +138,10 @@ on Conflux (small-fragment recall 0.88 against 0.67–0.68).
 
 | Held-out, 98 slides | Pen P | Pen R | Pen F1 | Quality P | Quality R | Quality F1 |
 |---|---|---|---|---|---|---|
-| **SegFormer (macrotome)** | 0.957 | 0.908 | 0.932 | 0.642 | 0.787 | 0.707 |
-| **SAM 2.1 tuned (macrotome)** | 0.967 | 0.837 | 0.897 | 0.769 | 0.657 | 0.708 |
-| **SAM 3 tuned (macrotome)** | 0.955 | 0.898 | 0.926 | 0.778 | 0.578 | 0.664 |
-| SlideSegmenter (pen output) | 0.940 | 0.555 | 0.698 | – | – | – |
+| **SegFormer (macrotome)** | 0.971 | 0.908 | 0.938 | 0.708 | 0.793 | 0.748 |
+| **SAM 2.1 tuned (macrotome)** | 0.981 | 0.837 | 0.903 | 0.827 | 0.646 | 0.725 |
+| **SAM 3 tuned (macrotome)** | 0.968 | 0.899 | 0.932 | 0.870 | 0.591 | 0.704 |
+| SlideSegmenter (pen output) | 0.940 | 0.546 | 0.691 | – | – | – |
 
 On the prostate benchmark (13 slides with pen, mostly thin asterisks and dots next to cores) pen F1 is 0.89 for
 SegFormer, 0.55 for SAM 2.1, 0.47 for SAM 3 and 0.30 for SlideSegmenter.
@@ -181,8 +181,9 @@ SlideSegmenter, which also loses part of the pale section.
 Dice 0.97–0.99); SlideSegmenter calls the inked label tissue.
 ![TCGA H&E with pen](docs/images/tcga_zr_a9cj_pen.jpg)
 
-**Where SlideSegmenter wins.** Black and red outlines drawn around a TCGA section: SlideSegmenter's pen output is the
-most complete (pen Dice 0.96 against 0.81–0.82 for macrotome).
+**Marker outlines around and over a section.** Black and red outlines drawn around a TCGA section, the red one partly
+on the tissue: macrotome calls all of the ink pen (pen Dice 0.97–0.98). SlideSegmenter's pen output misses the red
+band over the section (0.75) and its tissue output includes that band (tissue Dice 0.75 against 0.99).
 ![TCGA outlines in black and red marker](docs/images/tcga_br_8059_pen.jpg)
 
 **Where every model fails.** Thick red marker over H&E is called tissue by all four models. A simple colour rule
@@ -308,10 +309,10 @@ were worse than 768 px crops; a softmax head gave no gain; training twice as lon
 false tissue and raised quality precision. A 10 h continuation of SAM 3 did not improve held-out scores.
 
 Labels mattered more than architecture in the last rounds. Reviewing 33 more training slides raised held-out pen F1
-from 0.914 to 0.930 but dropped quality precision from 0.70 to 0.50: two of those slides had scanner tile seams and
+from 0.917 to 0.937 but dropped quality precision from 0.77 to 0.56: two of those slides had scanner tile seams and
 faint coverslip scratches labelled as quality, and the model learned to mark faint tissue texture. With those labels
-removed (the released SegFormer) quality precision recovered to 0.64 at higher recall (quality F1 0.707 against 0.709
-before), and the pen gain stayed (F1 0.932).
+removed (the released SegFormer) quality precision recovered to 0.71 at higher recall (quality F1 0.748 against 0.744
+before), and the pen gain stayed (F1 0.938).
 
 ## Limitations
 
