@@ -2,7 +2,7 @@
 
 A microtome cuts tissue into thin sections; macrotome cuts the tissue out of the whole slide.
 
-macrotome segments brightfield whole-slide images into three layers, for any stain, organ and scanner:
+macrotome segments brightfield whole-slide images into three layers, across stains, organs and scanners:
 
 - **tissue**: every piece of tissue on the glass, including fat, pale IHC and small fragments;
 - **pen**: marker ink and printed marks, on glass or over tissue (pen pixels are not tissue);
@@ -35,7 +35,7 @@ quality behaviour, and in what else their weights can do.
 | Pen F1, held-out | **0.932** | 0.897 | 0.926 |
 | Pen F1, prostate biopsies (thin marks) | **0.89** | 0.55 | 0.47 |
 | Quality precision / recall, held-out | 0.64 / **0.79** | 0.77 / 0.66 | **0.78** / 0.58 |
-| One click → IoU, after 8 clicks | – | 0.67 → **0.86** | **0.70** → 0.80 |
+| Click prompts: IoU after 1 click → after 8 | – | 0.67 → **0.86** | **0.70** → 0.80 |
 | Text prompts ("red ink", "air bubble") | – | – | yes |
 | Install | `macrotome[segformer]` | `macrotome[sam]` | `macrotome[sam]` + access to gated `facebook/sam3` |
 
@@ -56,8 +56,9 @@ A MiT-B2 encoder with SegFormer's decoder and three sigmoid heads, trained from 
 
 ### SAM 2.1 tuned
 
-SAM 2.1 Hiera-B+ fully fine-tuned twice: first for the three layers (learned layer prompts and a convolutional head on
-the FPN features), then with micro-SAM's interactive recipe so that clicks and boxes keep working.
+SAM 2.1 Hiera-B+ with every part fine-tuned (image encoder, prompt encoder, mask decoder). A small convolutional
+head on the image encoder's features gives the three layers; the prompt encoder and mask decoder stay and were
+trained on clicks and boxes with micro-SAM's interactive recipe.
 
 - **Best tissue on the public sets:** highest Dice p10 on TwI test (0.979) and Conflux (0.936), and on the private
   prostate benchmark (0.969; SlideSegmenter 0.967); best boundary F on the held-out set (0.729).
@@ -72,11 +73,10 @@ the FPN features), then with micro-SAM's interactive recipe so that clicks and b
 ### SAM 3 tuned
 
 SAM 3 with LoRA adapters (rank 16) and three learned layer prompts, started from SAM 3's text features of "tissue",
-"pen marker" and "image artifact". With the adapters switched off it is the released SAM 3, so its open-vocabulary
-tools keep working beside the learned layers.
+"pen marker" and "image artifact". SAM 3's own weights stay unchanged: the adapters are a separate file.
 
-- **Keeps SAM 3's open-vocabulary prompts:** with the adapters off it answers text prompts for any visible concept
-  ("red ink", "blue ink", "air bubble") and exemplar boxes as the released SAM 3 does; with them on, the three
+- **Open-vocabulary prompts on the same base model:** without the adapters, SAM 3 answers text prompts for any
+  visible concept ("red ink", "blue ink", "air bubble") and exemplar boxes as released; with them, the three
   learned layers.
 - **Most precise quality layer** (0.78), with held-out tissue Dice p10 level with SegFormer (0.953).
 - **Best first click:** 0.70 IoU from one click, 0.80 from a box.
@@ -93,7 +93,7 @@ All numbers are on slides that no model was trained on.
   its training split), 24 TCGA/BLGSP slides from Conflux chosen for pen, ink and bubbles, and 20 breast slides with
   pathologists' tissue and artifact annotations (private). 30 have pen.
 - **TwI test** (258 slides) and **TwI out-of-distribution** (31 MSKCC IHC slides) with TwI's own masks.
-- **Conflux test** (126 TCGA slides) with Conflux's masks, where red marker counts as tissue.
+- **Conflux test** (126 slides) with Conflux's masks, where red marker counts as tissue.
 - **Prostate benchmark** (99 private prostate H&E slides): SlideSegmenter masks corrected by hand; 13 with pen.
 
 Every tool runs at its own native resolution and is scored at 8 µm/px; pixels a reference leaves undecided are
@@ -127,8 +127,8 @@ Other sets (Dice median / p10, false tissue mm²/slide):
 | HEST tissue | 0.956 / 0.861 / 0.6 | 0.750 / 0.300 / 0.1 | – | 0.971 / 0.933 / 0.3 |
 | Otsu | 0.853 / 0.147 / 10.1 | 0.437 / 0.147 / 0.1 | 0.946 / 0.635 / 8.8 | 0.964 / 0.884 / 0.8 |
 
-The Conflux reference counts red marker as tissue, while macrotome calls it pen, which costs macrotome some Dice
-there.
+The Conflux reference counts red marker as tissue; where macrotome finds red marker it calls it pen, which costs
+some Dice there.
 
 Where SlideSegmenter does better: on the prostate benchmark, whose references began as SlideSegmenter masks, it
 matches SAM 2.1 and puts the least tissue on glass (0.2 mm² per slide). It also finds more of the smallest fragments
@@ -153,7 +153,9 @@ reference labels are the least consistent here. Treat quality maps as a pointer 
 
 450 objects (238 tissue pieces, 150 quality defects, 62 pen marks) on held-out TwI and Conflux slides, each in a
 1008 px window at 8–32 µm/px. The first prompt is one click at the object's centre or its
-box; each correction is a click at the centre of the largest error. Mean IoU with the reference:
+box; each correction is a click at the centre of the largest error. Mean IoU with the reference (SAM 2.1 through its
+mask decoder, SAM 3 through its tracker with the adapted image encoder; this package itself runs the layer heads,
+prompts go through transformers' `Sam2Model` and `Sam3TrackerModel`):
 
 | | 1 click | 3 clicks | 8 clicks | Box | Box + 7 clicks |
 |---|---|---|---|---|---|
@@ -183,8 +185,8 @@ Dice 0.97–0.99); SlideSegmenter calls the inked label tissue.
 most complete (pen Dice 0.96 against 0.81–0.82 for macrotome).
 ![TCGA outlines in black and red marker](docs/images/tcga_br_8059_pen.jpg)
 
-**Where every model fails.** Thick red marker over H&E is called tissue by all four models; red ink and eosin are
-too close at 8 µm/px.
+**Where every model fails.** Thick red marker over H&E is called tissue by all four models. A simple colour rule
+separates this ink from eosin, so the cause is the training data: few slides have red marker labelled as pen.
 ![Red marker over H&E](docs/images/tcga_f5_6814_failure.jpg)
 
 ## Install
@@ -195,7 +197,7 @@ uv add "macrotome[segformer,sam] @ git+https://github.com/cancercenterai/macroto
 ```
 
 or the same with `pip install`. OpenSlide comes with the `openslide-bin` wheel. The weights are downloaded from
-Hugging Face on first use. SAM 3's base weights are gated: request access to
+Hugging Face on first use (published with the first release). SAM 3's base weights are gated: request access to
 [facebook/sam3](https://huggingface.co/facebook/sam3) and log in (`hf auth login`) first.
 
 ## Usage
@@ -244,7 +246,8 @@ pass, which scores the same but is not faster and needs about 0.8 GB of GPU memo
 - Find the tissue on a slide before tiling, feature extraction or any slide-level model, without per-stain tuning.
 - Separate pen marks and printed marks from tissue, so they are not analysed as tissue.
 - Point a reviewer to image defects (quality layer) on tissue and on glass.
-- Speed up manual annotation: the SAM models take point, box and (SAM 3) text prompts.
+- Speed up manual annotation: the SAM models' weights take point and box prompts (and SAM 3 text prompts) through
+  transformers.
 
 Out of scope: diagnosis or any clinical decision; fluorescence, multiplex or other non-brightfield images; telling
 defect types apart (the quality layer is one class); defects that only show at reading magnification (blur visible
@@ -264,11 +267,11 @@ reviewed slides of any source make up half of all crops.
 | Own prostate cohorts (private) | 250 | H&E; prostate biopsies and whole-mount sections | SlideSegmenter masks, 28 corrected by hand | 0.15 | private |
 | PANDA | 10,616 | H&E; prostate biopsies | weak: agreement of SlideSegmenter and the PANDA label mask, disagreement ignored | 0.20 | CC BY-NC-SA 4.0 |
 | Artefact-LISA | 21 | H&E and pan-CK IHC; colorectal and gastro-oesophageal | partial artifact masks | 0.03 | CC BY-NC 4.0 / CC BY 4.0 |
-| Conflux, training half² | 113 | H&E; 44 FFPE and 69 frozen sections; many organs | reference masks; used only once reviewed (15) | – | labels CC0, images TCGA terms |
+| Conflux, training half² | 113 | H&E; 43 FFPE and 68 frozen sections; many organs | reference masks; used only once reviewed (15) | – | labels CC0, images TCGA terms |
 | Roboflow breast slides | 502 | H&E; breast (overview images) | used only once reviewed (2) | – | CC BY 4.0 |
 
 ¹ TwI collects slides from other public sets: ACROBAT, TCGA, MONKEY, DLBCL-Morph, Mostwiedzy and NADT-prostate.
-² Conflux slides are TCGA cases with new tissue masks.
+² Conflux slides are mostly TCGA cases, with new tissue masks.
 
 Validation during training: 33 TwI slides from validation patients of TwI's training split. Duplicates were checked
 across all datasets but PANDA by case id and image content; identical scans are dropped from training. No evaluation
@@ -279,11 +282,13 @@ slide shares a case or a scan with a training slide.
 **SegFormer.** 768 px crops at 8 µm/px, batch 6, AdamW (lr 1e-4, weight decay 0.05, one warm-up epoch), 60 epochs
 of 4,000 crops (40,000 steps), about 2.6 h on one RTX 3090. Loss per layer: BCE + soft Dice over labelled pixels;
 tissue pixels of small fragments weighted up. Crops: 10 % empty glass; 15 % from hard regions (earlier models'
-mistakes on training slides); in 40 % synthetic pen strokes are drawn on the crop and labelled as pen; flips, 90°
-rotations, stain jitter in optical density and HED space, blur and JPEG compression. Weights of the last epoch.
+mistakes on training slides); in 40 % synthetic pen strokes (black, blue, green, red) are drawn on the crop and
+labelled as pen; flips, 90° rotations, per-channel optical-density jitter, brightness, contrast, saturation and
+gamma, occasional greyscale, blur and JPEG compression. Weights of the last epoch.
 
-**SAM 2.1.** Stage one (6 h): layers only, 1024 px crops at 8 µm/px, learned layer prompts and a convolutional
-layer head on the three FPN levels, lr 3e-5. Stage two (until 28,468 steps in total): plus micro-SAM's interactive
+**SAM 2.1.** Stage one (6 h): layers only, 1024 px crops at 8 µm/px, a convolutional layer head on the image
+encoder's three FPN levels (and, as an alternative output, learned layer prompts through the mask decoder), lr 3e-5.
+Stage two (10.3 h, 28,468 steps of 4 crops): plus micro-SAM's interactive
 recipe at 4–32 µm/px (one click or a jittered box, then seven correction clicks per object, the previous mask fed
 back half the time; Dice + focal on the best mask, IoU and object-score heads), layer loss weighted 2. The layer head
 gives the released maps; inference in 1024 px tiles with 128 px overlap.
@@ -310,7 +315,7 @@ before), and the pen gain stayed (F1 0.932).
 
 ## Limitations
 
-- **Red marker over H&E** is often called tissue: red ink and eosin are close in colour at 8 µm/px.
+- **Red marker over H&E** is often called tissue: few training slides have red marker labelled as pen.
 - **Quality** is the least reliable layer (F1 about 0.7). Reference labels disagree most here, and a few
   inconsistent labels move precision a lot.
 - **Pen recall** drops on thin, sparse marks next to small biopsies (SAM models especially).
