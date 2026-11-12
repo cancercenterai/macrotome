@@ -258,7 +258,7 @@ reviewed slides of any source make up half of all crops.
 
 | Source | Slides | Stains, organs | Labels | Weight | Licence |
 |---|---|---|---|---|---|
-| Tissues with Issues (TwI), training split | 230 | H&E, PAS, IHC; many organs; ACROBAT, TCGA, MONKEY, DLBCL-Morph, Mostwiedzy, NADT-prostate | manual tissue masks (Radboud UMC); pen and quality added by us on 71 | 0.32 | per slide: CC BY 4.0, TCGA terms, some non-commercial |
+| Tissues with Issues (TwI), training split: slides from ACROBAT, TCGA, MONKEY, DLBCL-Morph, Mostwiedzy and NADT-prostate | 230 | H&E, PAS, IHC; breast, kidney, lymph node, prostate, liver, lung, brain, colon and 24 other organs | manual tissue masks (Radboud UMC); pen and quality added by us on 71 | 0.32 | per slide: CC BY 4.0, TCGA terms, some non-commercial |
 | Team set (private) | 732 | breast and prostate H&E and IHC | tissue from a human-in-the-loop team model; 120 reviewed by us with pen and quality | 0.24 | private |
 | Pathologist-labelled breast slides (private) | 24 | breast H&E and IHC | pathologists' tissue classes and artifact annotations, all reviewed | – | private |
 | Own prostate cohorts (private) | 250 | prostate H&E biopsies and whole mounts | SlideSegmenter masks, 28 corrected by hand | 0.15 | private |
