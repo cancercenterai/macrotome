@@ -258,14 +258,17 @@ reviewed slides of any source make up half of all crops.
 
 | Source | Slides | Stains, organs | Labels | Weight | Licence |
 |---|---|---|---|---|---|
-| Tissues with Issues (TwI), training split: slides from ACROBAT, TCGA, MONKEY, DLBCL-Morph, Mostwiedzy and NADT-prostate | 230 | H&E, PAS, IHC; breast, kidney, lymph node, prostate, liver, lung, brain, colon and 24 other organs | manual tissue masks (Radboud UMC); pen and quality added by us on 71 | 0.32 | per slide: CC BY 4.0, TCGA terms, some non-commercial |
-| Team set (private) | 732 | breast and prostate H&E and IHC | tissue from a human-in-the-loop team model; 120 reviewed by us with pen and quality | 0.24 | private |
-| Pathologist-labelled breast slides (private) | 24 | breast H&E and IHC | pathologists' tissue classes and artifact annotations, all reviewed | – | private |
-| Own prostate cohorts (private) | 250 | prostate H&E biopsies and whole mounts | SlideSegmenter masks, 28 corrected by hand | 0.15 | private |
-| PANDA | 10,616 | prostate H&E biopsies | weak: agreement of SlideSegmenter and the PANDA label mask, disagreement ignored | 0.20 | CC BY-NC-SA 4.0 |
-| Artefact-LISA | 21 | colorectal H&E, pan-CK | partial artifact masks | 0.03 | CC BY-NC 4.0 / CC BY 4.0 |
-| Conflux, training half | 113 | TCGA H&E, FFPE and frozen | reference masks; used only once reviewed (15) | – | labels CC0, images TCGA terms |
-| Roboflow breast slides | 502 | breast H&E overviews | used only once reviewed (2) | – | CC BY 4.0 |
+| Tissues with Issues (TwI), training split¹ | 230 | 114 H&E, 85 IHC, 31 special stains (PAS and others); 29 organs, mostly breast, kidney, lymph node and prostate | manual tissue masks (Radboud UMC); pen and quality added by us on 71 | 0.32 | per slide: CC BY 4.0, TCGA terms, some non-commercial |
+| Team set (private) | 732 | 695 breast, 37 prostate; stain not recorded | tissue from a human-in-the-loop team model; 120 reviewed by us with pen and quality | 0.24 | private |
+| Pathologist-labelled breast slides (private) | 24 | breast; stain not recorded | pathologists' tissue classes and artifact annotations, all reviewed | – | private |
+| Own prostate cohorts (private) | 250 | H&E; prostate biopsies and whole-mount sections | SlideSegmenter masks, 28 corrected by hand | 0.15 | private |
+| PANDA | 10,616 | H&E; prostate biopsies | weak: agreement of SlideSegmenter and the PANDA label mask, disagreement ignored | 0.20 | CC BY-NC-SA 4.0 |
+| Artefact-LISA | 21 | H&E and pan-CK IHC; colorectal and gastro-oesophageal | partial artifact masks | 0.03 | CC BY-NC 4.0 / CC BY 4.0 |
+| Conflux, training half² | 113 | H&E; 44 FFPE and 69 frozen sections; many organs | reference masks; used only once reviewed (15) | – | labels CC0, images TCGA terms |
+| Roboflow breast slides | 502 | H&E; breast (overview images) | used only once reviewed (2) | – | CC BY 4.0 |
+
+¹ TwI collects slides from other public sets: ACROBAT, TCGA, MONKEY, DLBCL-Morph, Mostwiedzy and NADT-prostate.
+² Conflux slides are TCGA cases with new tissue masks.
 
 Validation during training: 33 TwI slides from validation patients of TwI's training split. Duplicates were checked
 across all datasets but PANDA by case id and image content; identical scans are dropped from training. No evaluation
