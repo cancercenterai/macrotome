@@ -30,7 +30,7 @@ quality behaviour, and in what else their weights can do.
 | Model time, 50 × 25 mm slide, RTX 3090 | **2 s** (3.3 GB) | **2 s** | 10 s |
 | Same slide, 24 CPU cores | **70 s** | 20 min | not measured |
 | Tissue Dice median / p10, held-out | **0.985** / 0.954 | 0.984 / 0.951 | 0.984 / **0.958** |
-| Tissue Dice p10, TwI test / Conflux | 0.972 / 0.930 | **0.979** / **0.936** | 0.975 / 0.927 |
+| Tissue Dice p10, TwI test / Conflux | 0.973 / 0.933 | **0.981** / 0.936 | 0.975 / 0.936 |
 | False tissue, held-out (mm²/slide) | **3.7** | 5.3 | 3.9 |
 | Pen F1, held-out | **0.938** | 0.903 | 0.932 |
 | Pen F1, prostate biopsies (thin marks) | **0.89** | 0.55 | 0.47 |
@@ -39,15 +39,18 @@ quality behaviour, and in what else their weights can do.
 | Text prompts ("red ink", "air bubble") | – | – | yes |
 | Install | `macrotome[segformer]` | `macrotome[sam]` | `macrotome[sam]` + access to gated `facebook/sam3` |
 
-Bold marks the best of the three. Differences under about 0.006 in Dice p10 and 0.02 in F1 are within run-to-run
-noise (two trainings of the same recipe differ by that much).
+Bold marks the best of the three. On the 98 held-out slides most of these differences are no larger than what a
+second training of the same recipe produces (Dice p10 up to 0.05, quality precision up to 0.07); the quality
+precision/recall trade-off and SAM 2.1's lower pen recall are larger. For tissue, the larger test sets resolve one
+difference: SAM 2.1 has 0.5 mm² less tissue error per slide than SegFormer on TwI test.
 
 ### SegFormer
 
 A MiT-B2 encoder with SegFormer's decoder and three sigmoid heads, trained from ImageNet weights. The default model.
 
 - **Fast and light:** 2 s per slide on a GPU in 2048 px tiles with 3.3 GB of memory, about a minute on a CPU. A whole
-  slide also fits in one pass (0.8 GB per megapixel) and scores the same.
+  slide also fits in one pass (0.8 GB per megapixel); tiled and one-pass results agree on most slides, but on three of
+  81 held-out slides they differed by 45–191 mm².
 - **Best pen detection:** highest pen F1 on the held-out set (0.938) and the only model that finds the thin
   asterisks and dots next to prostate biopsies (0.89 against 0.55 and 0.47).
 - **Least tissue on glass** of the three (3.7 mm² per slide on the held-out set); small-fragment recall 0.889.
@@ -60,8 +63,9 @@ SAM 2.1 Hiera-B+ with every part fine-tuned (image encoder, prompt encoder, mask
 head on the image encoder's features gives the three layers; the prompt encoder and mask decoder stay and were
 trained on clicks and boxes with micro-SAM's interactive recipe.
 
-- **Best tissue on the public sets:** highest Dice p10 on TwI test (0.979) and Conflux (0.936), and on the private
-  prostate benchmark (0.969; SlideSegmenter 0.967); best boundary F on the held-out set (0.729).
+- **Best tissue on TwI test:** Dice p10 0.981 and 0.5 mm² less tissue error per slide than SegFormer, the one
+  tissue difference between the three models that the test sets resolve. Highest Dice p10 on the private prostate
+  benchmark (0.969; SlideSegmenter 0.967); best boundary F on the held-out set (0.729).
 - **Best click refinement:** from 0.67 IoU after one click to 0.86 after eight correction clicks (released SAM 2.1:
   0.59 → 0.68). A box gives 0.78, 0.87 after eight clicks. The weights load into transformers' `Sam2Model`, so
   points and boxes go through its usual prompt interface.
@@ -86,14 +90,18 @@ SAM 3 with LoRA adapters (rank 16) and three learned layer prompts, started from
 
 ## Results
 
-All numbers are on slides that no model was trained on.
+SegFormer was trained on none of these slides. The two SAM models were trained on an earlier label snapshot that
+still held the 20 breast slides of the held-out set; on those 20 slides they score the same as SegFormer models that
+never saw them (Dice 0.967–0.971).
 
 - **Held-out set**, 98 slides reviewed by us under one label specification: 54
   from Tissues with Issues (34 of TwI test, 10 of its MSKCC out-of-distribution set, 10 from validation patients of
   its training split), 24 TCGA/BLGSP slides from Conflux chosen for pen, ink and bubbles, and 20 breast slides with
   pathologists' tissue and artifact annotations (private). 30 have pen.
-- **TwI test** (258 slides) and **TwI out-of-distribution** (31 MSKCC IHC slides) with TwI's own masks.
-- **Conflux test** (126 slides) with Conflux's masks, where red marker counts as tissue.
+- **TwI test** (224 slides) and **TwI out-of-distribution** (21 MSKCC IHC slides) with TwI's own masks.
+- **Conflux test** (102 slides) with Conflux's masks, where red marker counts as tissue.
+- These three are the test slides of each set that are not in the held-out set above, so no slide is counted twice,
+  and their references are the datasets' own, not reviewed by us.
 - **Prostate benchmark** (99 private prostate H&E slides): SlideSegmenter masks corrected by hand; 13 with pen.
 
 Every tool runs at its own native resolution and is scored at 8 µm/px; pixels a reference leaves undecided are
@@ -116,23 +124,24 @@ over the pixels of all slides of a set.
 
 Other sets (Dice median / p10, false tissue mm²/slide):
 
-| | TwI test (258) | TwI OOD, MSKCC IHC (31) | Conflux test (126) | Prostate benchmark (99) |
+| | TwI test (224) | TwI OOD, MSKCC IHC (21) | Conflux test (102) | Prostate benchmark (99) |
 |---|---|---|---|---|
-| **SegFormer (macrotome)** | 0.992 / 0.972 / 1.5 | 0.983 / 0.963 / 0.7 | 0.975 / 0.930 / 3.8 | 0.975 / 0.957 / 0.9 |
-| **SAM 2.1 tuned (macrotome)** | 0.993 / 0.979 / 1.2 | 0.982 / 0.964 / 0.4 | 0.975 / 0.936 / 5.2 | 0.981 / 0.969 / 1.0 |
-| **SAM 3 tuned (macrotome)** | 0.992 / 0.975 / 1.3 | 0.980 / 0.963 / 0.6 | 0.976 / 0.927 / 4.1 | 0.975 / 0.958 / 1.2 |
-| SlideSegmenter | 0.967 / 0.883 / 7.7 | 0.900 / 0.750 / 1.7 | 0.961 / 0.887 / 7.6 | 0.981 / 0.967 / 0.2 |
-| nnU-Net (Helgesen et al.) | 0.958 / 0.775 / 19.0 | 0.945 / 0.896 / 6.8 | 0.953 / 0.835 / 16.1 | 0.883 / 0.812 / 5.7 |
-| GrandQC tissue | 0.956 / 0.002 / 2.5 | 0.333 / 0.048 / 0.1 | 0.958 / 0.794 / 13.2 | 0.951 / 0.930 / 2.3 |
-| HEST tissue | 0.956 / 0.861 / 0.6 | 0.750 / 0.300 / 0.1 | – | 0.971 / 0.933 / 0.3 |
-| Otsu | 0.853 / 0.147 / 10.1 | 0.437 / 0.147 / 0.1 | 0.946 / 0.635 / 8.8 | 0.964 / 0.884 / 0.8 |
+| **SegFormer (macrotome)** | 0.992 / 0.973 / 1.1 | 0.980 / 0.963 / 0.3 | 0.973 / 0.933 / 3.1 | 0.975 / 0.957 / 0.9 |
+| **SAM 2.1 tuned (macrotome)** | 0.994 / 0.981 / 0.9 | 0.978 / 0.967 / 0.2 | 0.973 / 0.936 / 3.7 | 0.981 / 0.969 / 1.0 |
+| **SAM 3 tuned (macrotome)** | 0.992 / 0.975 / 1.1 | 0.975 / 0.963 / 0.2 | 0.975 / 0.936 / 3.0 | 0.975 / 0.958 / 1.2 |
+| SlideSegmenter | 0.969 / 0.893 / 6.7 | 0.889 / 0.757 / 0.6 | 0.962 / 0.923 / 2.8 | 0.981 / 0.967 / 0.2 |
+| nnU-Net (Helgesen et al.) | 0.958 / 0.796 / 17.2 | 0.954 / 0.899 / 3.1 | 0.954 / 0.885 / 7.7 | 0.883 / 0.812 / 5.7 |
+| GrandQC tissue | 0.956 / 0.002 / 2.1 | 0.411 / 0.070 / 0.0 | 0.959 / 0.888 / 6.7 | 0.951 / 0.930 / 2.3 |
+| HEST tissue | 0.957 / 0.871 / 0.3 | 0.748 / 0.300 / 0.1 | – | 0.971 / 0.933 / 0.3 |
+| Otsu | 0.854 / 0.143 / 7.9 | 0.491 / 0.067 / 0.1 | 0.955 / 0.757 / 2.7 | 0.964 / 0.884 / 0.8 |
 
 The Conflux reference counts red marker as tissue; where macrotome finds red marker it calls it pen, which costs
 some Dice there.
 
 Where SlideSegmenter does better: on the prostate benchmark, whose references began as SlideSegmenter masks, it
-matches SAM 2.1 and puts the least tissue on glass (0.2 mm² per slide). It also finds more of the smallest fragments
-on Conflux (small-fragment recall 0.88 against 0.67–0.68).
+matches SAM 2.1 and puts the least tissue on glass (0.2 mm² per slide). On Conflux it puts as little tissue on glass
+as macrotome (2.8 against 3.0–3.7 mm² per slide) and finds more of the smallest fragments (small-fragment recall
+0.94 against 0.51–0.56).
 
 ### Pen and quality
 
