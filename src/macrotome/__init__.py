@@ -1,7 +1,7 @@
 """macrotome: tissue, pen and quality segmentation of whole-slide images.
 
 >>> import macrotome
->>> model = macrotome.load("segformer")      # or "sam2", "sam3"; weights come from Hugging Face
+>>> model = macrotome.load("segformer")      # or "segformer-fast", "sam2", "sam3"; weights come from Hugging Face
 >>> res = model.segment("slide.svs")
 >>> tissue = res.mask("tissue")              # bool array at 8 µm/px
 >>> res.write("out/")                        # label TIFF, QuPath GeoJSON, JSON summary, overlay

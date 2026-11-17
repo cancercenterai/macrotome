@@ -10,8 +10,8 @@ macrotome segments brightfield whole-slide images into three layers, across stai
   or on glass (independent of tissue).
 
 It works at 8 µm/px and writes a label raster, QuPath-compatible GeoJSON and a summary per slide, from the command
-line or as a Python library. Three models are released: a fast SegFormer for batch work, and SAM 2.1 and SAM 3
-fine-tunes that keep their promptable decoders.
+line or as a Python library. Four models are released: SegFormer for batch work, a smaller SegFormer fast for
+CPUs, and SAM 2.1 and SAM 3 fine-tunes that keep their promptable decoders.
 
 ![A pale Ki-67 slide: macrotome's three models and SlideSegmenter against the reference](docs/images/acrobat_44_ki67.jpg)
 
@@ -20,29 +20,30 @@ macrotome models find all of it (0.97) and also mark the pen at the slide edges 
 
 ## Which model
 
-Three models produce the same three layers. They are equally accurate on tissue; they differ in speed, in pen and
-quality behaviour, and in what else their weights can do.
+Four models produce the same three layers. They are about equally accurate on tissue; they differ in speed, in pen
+and quality behaviour, and in what else their weights can do.
 
-| | SegFormer | SAM 2.1 tuned | SAM 3 tuned |
-|---|---|---|---|
-| Best for | batch processing, QC pipelines, CPU | best tissue on public sets; click and box prompts | most precise quality; SAM 3's text prompts |
-| Parameters | 25 M | 74 M | 848 M (13 M trained) |
-| Model time, 50 × 25 mm slide, RTX 3090 | **2 s** (3.3 GB) | **2 s** | 10 s |
-| Same slide, 24 CPU cores | **70 s** | 20 min | not measured |
-| Tissue Dice median / p10, held-out | **0.985** / 0.954 | 0.984 / 0.951 | 0.984 / **0.958** |
-| Tissue Dice p10, TwI test / Conflux | 0.973 / 0.933 | **0.981** / 0.936 | 0.975 / 0.936 |
-| False tissue, held-out (mm²/slide) | **3.7** | 5.3 | 3.9 |
-| Pen F1, held-out | **0.938** | 0.903 | 0.932 |
-| Pen F1, prostate biopsies (thin marks) | **0.89** | 0.55 | 0.47 |
-| Quality precision / recall, held-out | 0.71 / **0.79** | 0.83 / 0.65 | **0.87** / 0.59 |
-| Click prompts: IoU after 1 click → after 8 | – | 0.67 → **0.86** | **0.70** → 0.80 |
-| Text prompts ("red ink", "air bubble") | – | – | yes |
-| Install | `macrotome[segformer]` | `macrotome[sam]` | `macrotome[sam]` + access to gated `facebook/sam3` |
+| | SegFormer | SegFormer fast | SAM 2.1 tuned | SAM 3 tuned |
+|---|---|---|---|---|
+| Best for | batch processing, QC pipelines | CPU, many slides without a GPU | best tissue on public sets; click and box prompts | most precise quality; SAM 3's text prompts |
+| Parameters | 25 M | 3.7 M | 74 M | 848 M (13 M trained) |
+| Model time, 50 × 25 mm slide, RTX 3090 | 2 s (3.3 GB) | **1.5 s** (3.3 GB) | 2 s | 10 s |
+| Same slide, 24 CPU cores | 70 s | **30 s** | 20 min | not measured |
+| Tissue Dice median / p10, held-out | **0.985** / 0.954 | 0.984 / 0.953 | 0.984 / 0.951 | 0.984 / **0.958** |
+| Tissue Dice p10, TwI test / Conflux | 0.973 / 0.933 | 0.973 / 0.930 | **0.981** / 0.936 | 0.975 / 0.936 |
+| False tissue, held-out (mm²/slide) | **3.7** | **3.7** | 5.3 | 3.9 |
+| Pen F1, held-out | **0.938** | 0.932 | 0.903 | 0.932 |
+| Pen F1, prostate biopsies (thin marks) | **0.89** | **0.89** | 0.55 | 0.47 |
+| Quality precision / recall, held-out | 0.71 / **0.79** | 0.75 / 0.74 | 0.83 / 0.65 | **0.87** / 0.59 |
+| Click prompts: IoU after 1 click → after 8 | – | – | 0.67 → **0.86** | **0.70** → 0.80 |
+| Text prompts ("red ink", "air bubble") | – | – | – | yes |
+| Install | `macrotome[segformer]` | `macrotome[segformer]` | `macrotome[sam]` | `macrotome[sam]` + access to gated `facebook/sam3` |
 
-Bold marks the best of the three. On the 98 held-out slides most of these differences are no larger than what a
+Bold marks the best of the four. On the 98 held-out slides most of these differences are no larger than what a
 second training of the same recipe produces (Dice p10 up to 0.05, quality precision up to 0.07); the quality
 precision/recall trade-off and SAM 2.1's lower pen recall are larger. For tissue, the larger test sets resolve one
-difference: SAM 2.1 has 0.5 mm² less tissue error per slide than SegFormer on TwI test.
+differences: SAM 2.1 has 0.5 mm² less tissue error per slide than SegFormer on TwI test, and SegFormer fast 0.5 mm²
+more than SegFormer over TwI test, TwI OOD and Conflux.
 
 ### SegFormer
 
@@ -56,6 +57,18 @@ A MiT-B2 encoder with SegFormer's decoder and three sigmoid heads, trained from 
 - **Least tissue on glass** of the three (3.7 mm² per slide on the held-out set); small-fragment recall 0.889.
 - **Weak points:** quality leans to recall and marks more faint texture than the SAM models (precision 0.71);
   boundary F slightly below SAM 2.1. No prompts.
+
+### SegFormer fast
+
+The same network and training recipe with the smaller MiT-B0 encoder (3.7 M parameters against 25 M), for computers
+without a GPU.
+
+- **2.4× faster on a CPU:** 30 s per slide on 24 CPU cores (SegFormer 70 s). On a GPU the gain is small (1.5 s
+  against 2 s): use SegFormer there.
+- **Held-out scores level with SegFormer:** tissue Dice 0.984 / 0.953, 3.7 mm² false tissue per slide, pen F1 0.932,
+  and the thin marks next to prostate biopsies (0.89).
+- **Weak points:** 0.5 mm² more tissue error per slide than SegFormer on the larger test sets and slightly more pen
+  error on the held-out set (0.2 mm² per slide); boundary F 0.704 against 0.721.
 
 ### SAM 2.1 tuned
 
@@ -115,6 +128,7 @@ over the pixels of all slides of a set.
 | Held-out, 98 slides | Dice median | Dice p10 | Boundary F | False tissue (mm²/slide) | Small-fragment recall |
 |---|---|---|---|---|---|
 | **SegFormer (macrotome)** | 0.985 | 0.954 | 0.721 | 3.7 | 0.889 |
+| **SegFormer fast (macrotome)** | 0.984 | 0.953 | 0.704 | 3.7 | 0.882 |
 | **SAM 2.1 tuned (macrotome)** | 0.984 | 0.951 | 0.729 | 5.3 | 0.859 |
 | **SAM 3 tuned (macrotome)** | 0.984 | 0.958 | 0.701 | 3.9 | 0.882 |
 | [SlideSegmenter](https://github.com/RTLucassen/slidesegmenter) | 0.951 | 0.751 | 0.265 | 14.2 | 0.863 |
@@ -127,6 +141,7 @@ Other sets (Dice median / p10, false tissue mm²/slide):
 | | TwI test (224) | TwI OOD, MSKCC IHC (21) | Conflux test (102) | Prostate benchmark (99) |
 |---|---|---|---|---|
 | **SegFormer (macrotome)** | 0.992 / 0.973 / 1.1 | 0.980 / 0.963 / 0.3 | 0.973 / 0.933 / 3.1 | 0.975 / 0.957 / 0.9 |
+| **SegFormer fast (macrotome)** | 0.991 / 0.973 / 1.4 | 0.976 / 0.942 / 0.4 | 0.973 / 0.930 / 3.1 | 0.974 / 0.954 / 0.8 |
 | **SAM 2.1 tuned (macrotome)** | 0.994 / 0.981 / 0.9 | 0.978 / 0.967 / 0.2 | 0.973 / 0.936 / 3.7 | 0.981 / 0.969 / 1.0 |
 | **SAM 3 tuned (macrotome)** | 0.992 / 0.975 / 1.1 | 0.975 / 0.963 / 0.2 | 0.975 / 0.936 / 3.0 | 0.975 / 0.958 / 1.2 |
 | SlideSegmenter | 0.969 / 0.893 / 6.7 | 0.889 / 0.757 / 0.6 | 0.962 / 0.923 / 2.8 | 0.981 / 0.967 / 0.2 |
@@ -148,12 +163,13 @@ as macrotome (2.8 against 3.0–3.7 mm² per slide) and finds more of the smalle
 | Held-out, 98 slides | Pen P | Pen R | Pen F1 | Quality P | Quality R | Quality F1 |
 |---|---|---|---|---|---|---|
 | **SegFormer (macrotome)** | 0.971 | 0.908 | 0.938 | 0.708 | 0.793 | 0.748 |
+| **SegFormer fast (macrotome)** | 0.966 | 0.900 | 0.932 | 0.746 | 0.742 | 0.744 |
 | **SAM 2.1 tuned (macrotome)** | 0.981 | 0.837 | 0.903 | 0.827 | 0.646 | 0.725 |
 | **SAM 3 tuned (macrotome)** | 0.968 | 0.899 | 0.932 | 0.870 | 0.591 | 0.704 |
 | SlideSegmenter (pen output) | 0.940 | 0.546 | 0.691 | – | – | – |
 
 On the prostate benchmark (13 slides with pen, mostly thin asterisks and dots next to cores) pen F1 is 0.89 for
-SegFormer, 0.55 for SAM 2.1, 0.47 for SAM 3 and 0.30 for SlideSegmenter.
+SegFormer and SegFormer fast, 0.55 for SAM 2.1, 0.47 for SAM 3 and 0.30 for SlideSegmenter.
 
 Quality is the hardest layer: the line between a defect and a harmless mark on glass is a judgement call, and the
 reference labels are the least consistent here. Treat quality maps as a pointer for review, not as a measurement.
@@ -202,13 +218,14 @@ separates this ink from eosin, so the cause is the training data: few slides hav
 ## Install
 
 ```bash
-uv add "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome"       # SegFormer
+uv add "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome"       # SegFormer, SegFormer fast
 uv add "macrotome[segformer,sam] @ git+https://github.com/cancercenterai/macrotome"   # also SAM 2.1 and SAM 3
 ```
 
 or the same with `pip install`. OpenSlide comes with the `openslide-bin` wheel. The weights are downloaded from
 Hugging Face on first use, one repository per model:
 [macrotome-segformer](https://huggingface.co/CancerCenterAI/macrotome-segformer),
+[macrotome-segformer-fast](https://huggingface.co/CancerCenterAI/macrotome-segformer-fast),
 [macrotome-sam2.1](https://huggingface.co/CancerCenterAI/macrotome-sam2.1) and
 [macrotome-sam3](https://huggingface.co/CancerCenterAI/macrotome-sam3). SAM 3's base weights are gated:
 request access to [facebook/sam3](https://huggingface.co/facebook/sam3) and log in (`hf auth login`) first.
@@ -219,6 +236,7 @@ Command line:
 
 ```bash
 macrotome segment slides/*.svs --out out/                       # SegFormer
+macrotome segment slides/*.svs --model segformer-fast --device cpu --out out/
 macrotome segment slide.ndpi --model sam2 --out out/
 macrotome segment slide.mrxs --model sam3 --out out/
 ```
@@ -228,7 +246,7 @@ Python:
 ```python
 import macrotome
 
-model = macrotome.load("segformer")           # "sam2", "sam3"; weights= for a local checkpoint, device="cpu"
+model = macrotome.load("segformer")           # "segformer-fast", "sam2", "sam3"; weights= for a local checkpoint, device="cpu"
 res = model.segment("slide.svs")
 tissue, pen, quality = res.mask("tissue"), res.mask("pen"), res.mask("quality")  # bool arrays at 8 µm/px
 print(res.summary()["layers"])                # area (mm²) and number of pieces per layer
@@ -250,9 +268,10 @@ tifffile. If a slide lacks its resolution in the metadata, pass `--base-mpp` (`b
 | `<slide>.overlay.jpg` | preview |
 | `<slide>.probs.tif` | with `--probs` (`probs=True`): per-layer probabilities (uint8, 3 channels) |
 
-Times in this README exclude loading the model. On a CPU SegFormer takes about a minute per slide. `tile` sets the
-SegFormer tile side (default 2048, the setting of all scores here); a larger tile puts a whole slide through in one
-pass, which scores the same but is not faster and needs about 0.8 GB of GPU memory per megapixel.
+Times in this README exclude loading the model. On a CPU SegFormer takes about a minute per slide, SegFormer fast
+about 30 s. `tile` sets the SegFormer tile side (default 2048, the setting of all scores here); a larger tile puts a
+whole slide through in one pass, which is barely faster, scores slightly worse (0.3 mm² more tissue error per slide)
+and needs about 0.8 GB of GPU memory per megapixel.
 
 ## Intended use
 
@@ -317,7 +336,7 @@ unmatched queries on unlabelled pixels left out. 4,442 steps of 8 crops (6.5 h),
 Over about 30 training runs: U-Net (ConvNeXt-T) was clearly worse than SegFormer at the same recipe; ConvNeXt, DINOv3,
 CAFormer and SAM 2.1 Hiera encoders under SegFormer's decoder put more tissue on glass; Mask2Former and EoMT query
 heads were not better and Mask2Former over-predicted quality; larger crops (1536, 2048 px) and whole-slide training
-were worse than 768 px crops; a softmax head gave no gain; training twice as long (the released recipe) lowered
+(whole slides zoomed out to 2048 px, with MiT-B2 and MiT-B0) were worse than 768 px crops; a softmax head gave no gain; training twice as long (the released recipe) lowered
 false tissue and raised quality precision. A 10 h continuation of SAM 3 did not improve held-out scores.
 
 Labels mattered more than architecture in the last rounds. Reviewing 33 more training slides raised held-out pen F1

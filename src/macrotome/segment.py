@@ -14,7 +14,8 @@ MPP = 8.0
 TISSUE, PEN, QUALITY = 1, 2, 4  # bits of the label raster
 LAYERS = {"tissue": TISSUE, "pen": PEN, "quality": QUALITY}
 COLOURS = {"tissue": (0, 150, 210), "pen": (200, 0, 170), "quality": (245, 140, 0)}
-MODELS = ("segformer", "sam2", "sam3")
+MODELS = ("segformer", "segformer-fast", "sam2", "sam3")
+SEGFORMERS = ("segformer", "segformer-fast")  # MiT-B2 and MiT-B0, same code
 TIFF_SUFFIXES = (".tif", ".tiff")
 
 
@@ -95,15 +96,16 @@ class Segmenter:
     Parameters
     ----------
     model : str
-        ``segformer``, ``sam2`` or ``sam3``.
+        ``segformer``, ``segformer-fast`` (MiT-B0: 2.4x faster on the CPU, slightly less accurate), ``sam2`` or
+        ``sam3``.
     weights : Path or str, optional
         Local checkpoint; by default the released weights are downloaded from Hugging Face.
     device : str, optional
         ``cuda`` or ``cpu``; by default the GPU when there is one.
     tile : int, optional
         Tile side in px. SegFormer: default 2048 (512 px overlap), the setting of the published scores; a larger tile
-        puts a whole slide through in one pass, which scores the same but needs about 0.8 GB of GPU memory per
-        megapixel. SAM 2.1 always uses 1024 px tiles, SAM 3 defaults to 2016 px.
+        puts a whole slide through in one pass, which is barely faster, scores slightly worse and needs about 0.8 GB
+        of GPU memory per megapixel. SAM 2.1 always uses 1024 px tiles, SAM 3 defaults to 2016 px.
     """
 
     def __init__(self, model: str = "segformer", weights: Path | str | None = None, device: str | None = None,
@@ -115,7 +117,7 @@ class Segmenter:
 
             weights = weights_path(model)
         self.model, self.device = model, device or _default_device()
-        if model == "segformer":
+        if model in SEGFORMERS:
             from macrotome.models import segformer
 
             self.net, self.tile = segformer.load(weights, self.device), tile or segformer.TILE
@@ -134,7 +136,7 @@ class Segmenter:
 
     def predict(self, image: np.ndarray) -> np.ndarray:
         """``(3, H, W)`` float32 probabilities (tissue, pen, quality) of an RGB uint8 image at 8 µm/px."""
-        if self.model == "segformer":
+        if self.model in SEGFORMERS:
             from macrotome.models import segformer
 
             p = segformer.predict(self.net, image, tile=self.tile)
@@ -157,7 +159,8 @@ class Segmenter:
 
 def load(model: str = "segformer", weights: Path | str | None = None, device: str | None = None,
          tile: int | None = None) -> Segmenter:
-    """Load a released model: ``macrotome.load("segformer")``, ``"sam2"`` or ``"sam3"`` (see ``Segmenter``)."""
+    """Load a released model: ``macrotome.load("segformer")``, ``"segformer-fast"``, ``"sam2"`` or ``"sam3"`` (see
+    ``Segmenter``)."""
     return Segmenter(model, weights, device, tile)
 
 

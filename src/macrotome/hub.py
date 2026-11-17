@@ -6,8 +6,10 @@ import os
 from pathlib import Path
 
 NAMESPACE = os.environ.get("MACROTOME_HF_NAMESPACE", "CancerCenterAI")
-FILES = {"segformer": "segformer.pt", "sam2": "sam2_layers.pt", "sam3": "sam3_lora.pt"}
-REPOS = {"segformer": "macrotome-segformer", "sam2": "macrotome-sam2.1", "sam3": "macrotome-sam3"}
+FILES = {"segformer": "segformer.pt", "segformer-fast": "segformer_b0.pt", "sam2": "sam2_layers.pt",
+         "sam3": "sam3_lora.pt"}
+REPOS = {"segformer": "macrotome-segformer", "segformer-fast": "macrotome-segformer-fast", "sam2": "macrotome-sam2.1",
+         "sam3": "macrotome-sam3"}
 
 
 def repo(model: str) -> str:
