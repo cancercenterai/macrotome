@@ -207,8 +207,11 @@ uv add "macrotome[segformer,sam] @ git+https://github.com/cancercenterai/macroto
 ```
 
 or the same with `pip install`. OpenSlide comes with the `openslide-bin` wheel. The weights are downloaded from
-Hugging Face on first use (published with the first release). SAM 3's base weights are gated: request access to
-[facebook/sam3](https://huggingface.co/facebook/sam3) and log in (`hf auth login`) first.
+Hugging Face on first use, one repository per model:
+[macrotome-segformer](https://huggingface.co/CancerCenterAI/macrotome-segformer),
+[macrotome-sam2.1](https://huggingface.co/CancerCenterAI/macrotome-sam2.1) and
+[macrotome-sam3](https://huggingface.co/CancerCenterAI/macrotome-sam3). SAM 3's base weights are gated:
+request access to [facebook/sam3](https://huggingface.co/facebook/sam3) and log in (`hf auth login`) first.
 
 ## Usage
 
