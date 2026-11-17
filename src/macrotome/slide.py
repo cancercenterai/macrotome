@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +16,9 @@ import zarr
 _UNIT_TO_UM = {2: 25_400.0, 3: 10_000.0}  # TIFF ResolutionUnit: inch, centimetre
 _STRIP_ROWS = 512
 _WHOLE_LEVEL_PX = 1 << 28  # levels up to this many pixels (0.8 GB as RGB) are resampled in one call, larger in strips
+_OPENSLIDE_WHOLE_PX = 1 << 24  # OpenSlide levels up to this many pixels are read in one call, larger in tiles
+_READ_TILE = 4096  # level pixels per side of one OpenSlide read (64 MB as RGBA)
+_READ_THREADS = 8
 
 
 @dataclass(frozen=True)
@@ -96,18 +101,36 @@ def _read_openslide(path: Path | str, target_mpp: float, base_mpp: float | None,
     level = slide.level_downsamples.index(max(downs)) if downs else 0
     lw, lh = slide.level_dimensions[level]
     ds = slide.level_downsamples[level]
-    out = np.empty((out_h, out_w, 3), dtype=np.uint8)
-    fy = lh / out_h
-    for r0 in range(0, out_h, _STRIP_ROWS):
-        r1 = min(r0 + _STRIP_ROWS, out_h)
-        s0, s1 = math.floor(r0 * fy), min(math.ceil(r1 * fy), lh)
-        region = slide.read_region((0, round(s0 * ds)), level, (lw, s1 - s0))
-        rgba = np.asarray(region)
+
+    def read(x0: int, y0: int, w: int, h: int) -> np.ndarray:
+        rgba = np.asarray(slide.read_region((round(x0 * ds), round(y0 * ds)), level, (w, h)))
         # Transparent (unscanned) pixels become white, like glass.
-        rgb = np.where(rgba[..., 3:4] == 0, 255, rgba[..., :3]).astype(np.uint8)
-        out[r0:r1] = cv2.resize(rgb, (out_w, r1 - r0), interpolation=cv2.INTER_AREA if out_w < lw else cv2.INTER_LINEAR)
-    slide.close()
-    return out, base_mpp, out_w / w0
+        return np.where(rgba[..., 3:4] == 0, 255, rgba[..., :3]).astype(np.uint8)
+
+    try:
+        if out_w >= lw or lw * lh <= _OPENSLIDE_WHOLE_PX:
+            interp = cv2.INTER_AREA if out_w < lw else cv2.INTER_LINEAR
+            return cv2.resize(read(0, 0, lw, lh), (out_w, out_h), interpolation=interp), base_mpp, out_w / w0
+        # A large level (a slide without a pyramid, or a sparse one): output tiles of about _READ_TILE level pixels a
+        # side, read and area-averaged in parallel threads (OpenSlide decodes outside the GIL), so memory stays small.
+        out = np.empty((out_h, out_w, 3), dtype=np.uint8)
+        fy, fx = lh / out_h, lw / out_w
+        step = max(1, int(_READ_TILE / max(fx, fy)))
+
+        def tile(rc: tuple[int, int]) -> None:
+            r0, c0 = rc
+            r1, c1 = min(r0 + step, out_h), min(c0 + step, out_w)
+            y0, y1 = math.floor(r0 * fy), min(math.ceil(r1 * fy), lh)
+            x0, x1 = math.floor(c0 * fx), min(math.ceil(c1 * fx), lw)
+            out[r0:r1, c0:c1] = cv2.resize(read(x0, y0, x1 - x0, y1 - y0), (c1 - c0, r1 - r0),
+                                           interpolation=cv2.INTER_AREA)
+
+        cells = [(r, c) for r in range(0, out_h, step) for c in range(0, out_w, step)]
+        with ThreadPoolExecutor(min(_READ_THREADS, os.cpu_count() or 1)) as pool:
+            list(pool.map(tile, cells))
+        return out, base_mpp, out_w / w0
+    finally:
+        slide.close()
 
 
 def _read_tifffile(path: Path | str, target_mpp: float, base_mpp: float | None):

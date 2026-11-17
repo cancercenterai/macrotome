@@ -97,6 +97,23 @@ def test_read_slide_enlarges_bilinearly(tmp_path):
     assert np.array_equal(out, cv2.resize(img, (1250, 1125), interpolation=cv2.INTER_LINEAR))
 
 
+def test_openslide_reads_large_levels_in_tiles(tmp_path, monkeypatch):
+    """A level read in parallel tiles (a slide without a pyramid) gives the same image as one area resize."""
+    __import__("pytest").importorskip("openslide")
+    import macrotome.slide as slide
+
+    yy, xx = np.mgrid[0:1600, 0:2400]
+    img = np.stack([(yy // 3 + xx // 5) % 256, (xx // 4) % 256, (yy // 6) % 256], -1).astype(np.uint8)
+    img = cv2.GaussianBlur(img, (0, 0), 6)
+    path = tmp_path / "flat.tif"
+    tifffile.imwrite(path, img, tile=(256, 256), photometric="rgb", compression="jpeg", compressionargs={"level": 95})
+    monkeypatch.setattr(slide, "_OPENSLIDE_WHOLE_PX", 1000)
+    monkeypatch.setattr(slide, "_READ_TILE", 500)
+    out, base, scale = slide._read_openslide(path, 8.0, 0.5, "test")
+    assert (base, out.shape) == (0.5, (100, 150, 3))
+    whole = cv2.resize(tifffile.imread(path), (150, 100), interpolation=cv2.INTER_AREA)
+    assert np.abs(out.astype(int) - whole).mean() < 0.5
+
 def test_segformer_predict_tiles_match_one_pass_shape():
     torch = __import__("pytest").importorskip("torch")
     smp = __import__("pytest").importorskip("segmentation_models_pytorch")
