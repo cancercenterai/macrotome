@@ -1,7 +1,7 @@
 """SAM 3 with LoRA adapters and one learned prompt per layer (tissue, pen, quality).
 
-The base model (``facebook/sam3``) is gated on Hugging Face and comes under Meta's SAM License; the adapter file
-holds only the LoRA weights and the learned prompts.
+The base model (``facebook/sam3``) is gated on Hugging Face and comes under Meta's SAM License; the adapter files
+(``lora.json``, ``lora.safetensors``) hold only the LoRA weights and the learned prompts.
 """
 
 from __future__ import annotations
@@ -12,13 +12,10 @@ from types import SimpleNamespace
 
 import numpy as np
 
-BASE = "facebook/sam3"
-PROMPTS = {"tissue": "tissue", "pen": "pen marker", "quality": "image artifact"}
+LAYERS = ("tissue", "pen", "quality")
 SIZE = 1008  # SAM 3's input size
 TILE = 2016  # default tile px at 8 µm/px (the ViT's global attention extended by ``set_input_size``)
 OVERLAP = 128
-ADAPTED = ("vision_encoder", "detr_encoder", "detr_decoder", "mask_decoder", "dot_product_scoring")
-RANK, ALPHA = 16, 32
 
 
 def _lora_class():
@@ -27,19 +24,19 @@ def _lora_class():
     class LoRA(nn.Module):
         """``base(x) + B(A(x)) · alpha / r``."""
 
-        def __init__(self, base: nn.Module):
+        def __init__(self, base: nn.Module, rank: int, alpha: float):
             super().__init__()
             self.base, self.enabled = base, True
             if isinstance(base, nn.Linear):
-                self.a = nn.Linear(base.in_features, RANK, bias=False)
-                self.b = nn.Linear(RANK, base.out_features, bias=False)
+                self.a = nn.Linear(base.in_features, rank, bias=False)
+                self.b = nn.Linear(rank, base.out_features, bias=False)
             else:
-                self.a = nn.Conv2d(base.in_channels, RANK, base.kernel_size, base.stride, base.padding, base.dilation,
+                self.a = nn.Conv2d(base.in_channels, rank, base.kernel_size, base.stride, base.padding, base.dilation,
                                    bias=False)
-                self.b = nn.Conv2d(RANK, base.out_channels, 1, bias=False)
+                self.b = nn.Conv2d(rank, base.out_channels, 1, bias=False)
             nn.init.kaiming_uniform_(self.a.weight, a=math.sqrt(5))
             nn.init.zeros_(self.b.weight)
-            self.scale = ALPHA / RANK
+            self.scale = alpha / rank
 
         def __getattr__(self, name: str):
             # SAM 3 reads attributes of its layers (``projection.weight.dtype``): answer for the wrapped layer
@@ -75,40 +72,42 @@ def set_input_size(model, size: int) -> None:
 
 
 def load(weights: Path | str, device: str, tile: int = TILE):
-    """SAM 3 with the adapters and layer prompts of ``weights`` (``{"lora": state_dict}``); returns
+    """SAM 3 with the adapters and layer prompts of a folder with ``lora.json`` and ``lora.safetensors``; returns
     ``(model, attention masks of the layer prompts)``."""
+    import json
+
     import torch
+    from safetensors.torch import load_file
     from torch import nn
     from transformers import Sam3Model, Sam3Processor
 
+    weights = Path(weights)
+    cfg = json.loads((weights / "lora.json").read_text())
+    sd = load_file(weights / "lora.safetensors", device=str(device))
+    if tuple(cfg["prompts"]) != LAYERS:
+        raise ValueError(f"{weights}: not a macrotome SAM 3 adapter (prompts {tuple(cfg['prompts'])})")
     LoRA = _lora_class()
-    proc = Sam3Processor.from_pretrained(BASE)
-    model = Sam3Model.from_pretrained(BASE, torch_dtype=torch.bfloat16)
+    proc = Sam3Processor.from_pretrained(cfg["base_model"])
+    model = Sam3Model.from_pretrained(cfg["base_model"], dtype=torch.bfloat16)
     for p in model.parameters():
         p.requires_grad_(False)
-    for top in ADAPTED:
+    for top in cfg["adapted"]:
         for mod in list(getattr(model, top).modules()):
             for cname, child in list(mod.named_children()):
                 ok = isinstance(child, nn.Linear) or (isinstance(child, nn.Conv2d) and child.groups == 1)
                 if ok and not isinstance(mod, LoRA):
-                    setattr(mod, cname, LoRA(child))
+                    setattr(mod, cname, LoRA(child, cfg["rank"], cfg["alpha"]))
     model.to(device)
     for m in model.modules():
         if isinstance(m, LoRA):
             m.a.float()
             m.b.float()
-    masks, start = {}, {}
-    with torch.no_grad():
-        for layer, prompt in PROMPTS.items():
-            t = proc(text=prompt, return_tensors="pt")
-            ids, mask = t["input_ids"].to(device), t["attention_mask"].to(device)
-            start[layer] = model.get_text_features(input_ids=ids, attention_mask=mask).pooler_output
-            masks[layer] = mask
-    model.layer_prompts = nn.ParameterDict({k: nn.Parameter(e.detach().float().clone()) for k, e in start.items()})
-    sd = torch.load(weights, map_location="cpu")["lora"]
-    got = model.load_state_dict({k: v.to(device) for k, v in sd.items()}, strict=False)
-    if got.unexpected_keys:
-        raise ValueError(f"{weights}: not a macrotome SAM 3 adapter file ({got.unexpected_keys[:3]})")
+    masks = {k: proc(text=t, return_tensors="pt")["attention_mask"].to(device) for k, t in cfg["prompts"].items()}
+    model.layer_prompts = nn.ParameterDict({k: nn.Parameter(sd.pop(f"layer_prompts.{k}")) for k in LAYERS})
+    got = model.load_state_dict(sd, strict=False)
+    lora = [k for k in got.missing_keys if k.endswith((".a.weight", ".b.weight"))]
+    if got.unexpected_keys or lora:
+        raise ValueError(f"{weights}: not a macrotome SAM 3 adapter ({(got.unexpected_keys + lora)[:3]})")
     model.eval()
     if tile != SIZE:
         set_input_size(model, tile)
@@ -147,7 +146,7 @@ def predict(model, masks: dict, image: np.ndarray, tile: int = TILE, batch: int 
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
                 vis = model.get_vision_features(pixel_values=x.to(dtype))
                 sem = []
-                for layer in PROMPTS:
+                for layer in LAYERS:
                     emb = model.layer_prompts[layer].to(model.text_projection.weight.dtype)
                     te = SimpleNamespace(pooler_output=emb.expand(len(part), -1, -1))
                     o = model(vision_embeds=vis, text_embeds=te, attention_mask=masks[layer].expand(len(part), -1))

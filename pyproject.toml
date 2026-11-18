@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-segformer = ["segmentation-models-pytorch>=0.5.0", "torch>=2.10.0"]
+segformer = ["torch>=2.10.0", "transformers==5.20.2"]
 sam = ["torch>=2.10.0", "torchvision>=0.25.0", "transformers==5.20.2"]
 
 [project.scripts]

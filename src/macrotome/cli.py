@@ -25,7 +25,8 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("segment", help="tissue, pen and quality layers of whole-slide images")
     p.add_argument("slides", nargs="+", help="slide files (any format OpenSlide or tifffile reads) or folders of them")
     p.add_argument("--model", choices=("segformer", "segformer-fast", "sam2", "sam3"), default="segformer")
-    p.add_argument("--weights", type=Path, help="local checkpoint (default: released weights from Hugging Face)")
+    p.add_argument("--weights", type=Path,
+                   help="local folder with the model's files (default: released weights from Hugging Face)")
     p.add_argument("--out", type=Path, default=Path("macrotome_out"))
     p.add_argument("--device", help="cuda or cpu (default: the GPU when there is one)")
     p.add_argument("--tile", type=int, help="tile side in px (SegFormer default 2048; SAM 3 default 2016)")

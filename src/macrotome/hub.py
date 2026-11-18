@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 
 NAMESPACE = os.environ.get("MACROTOME_HF_NAMESPACE", "CancerCenterAI")
-FILES = {"segformer": "segformer.pt", "segformer-fast": "segformer_b0.pt", "sam2": "sam2_layers.pt",
-         "sam3": "sam3_lora.pt"}
+_MODEL = ("config.json", "model.safetensors")
+FILES = {"segformer": _MODEL, "segformer-fast": _MODEL, "sam2": _MODEL, "sam3": ("lora.json", "lora.safetensors")}
 REPOS = {"segformer": "macrotome-segformer", "segformer-fast": "macrotome-segformer-fast", "sam2": "macrotome-sam2.1",
          "sam3": "macrotome-sam3"}
 
@@ -18,9 +18,10 @@ def repo(model: str) -> str:
 
 
 def weights_path(model: str, revision: str | None = None) -> Path:
-    """Local path of a model's released weights, downloaded from its repository on first use (Hugging Face cache)."""
-    from huggingface_hub import hf_hub_download
+    """Local folder with a model's released files, downloaded from its repository on first use (Hugging Face
+    cache)."""
+    from huggingface_hub import snapshot_download
 
     if model not in FILES:
         raise ValueError(f"model must be one of {tuple(FILES)}")
-    return Path(hf_hub_download(repo(model), FILES[model], revision=revision))
+    return Path(snapshot_download(repo(model), revision=revision, allow_patterns=list(FILES[model])))

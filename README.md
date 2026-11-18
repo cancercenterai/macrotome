@@ -246,7 +246,7 @@ Python:
 ```python
 import macrotome
 
-model = macrotome.load("segformer")           # "segformer-fast", "sam2", "sam3"; weights= for a local checkpoint, device="cpu"
+model = macrotome.load("segformer")           # "segformer-fast", "sam2", "sam3"; weights= for a local folder, device="cpu"
 res = model.segment("slide.svs")
 tissue, pen, quality = res.mask("tissue"), res.mask("pen"), res.mask("quality")  # bool arrays at 8 µm/px
 print(res.summary()["layers"])                # area (mm²) and number of pieces per layer

@@ -99,7 +99,8 @@ class Segmenter:
         ``segformer``, ``segformer-fast`` (MiT-B0: 2.4x faster on the CPU, slightly less accurate), ``sam2`` or
         ``sam3``.
     weights : Path or str, optional
-        Local checkpoint; by default the released weights are downloaded from Hugging Face.
+        Local folder with the model's files (``config.json`` and ``model.safetensors``; SAM 3: ``lora.json`` and
+        ``lora.safetensors``); by default the released weights are downloaded from Hugging Face.
     device : str, optional
         ``cuda`` or ``cpu``; by default the GPU when there is one.
     tile : int, optional

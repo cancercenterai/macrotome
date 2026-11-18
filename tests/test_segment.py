@@ -116,11 +116,12 @@ def test_openslide_reads_large_levels_in_tiles(tmp_path, monkeypatch):
 
 def test_segformer_predict_tiles_match_one_pass_shape():
     torch = __import__("pytest").importorskip("torch")
-    smp = __import__("pytest").importorskip("segmentation_models_pytorch")
+    transformers = __import__("pytest").importorskip("transformers")
     from macrotome.models import segformer
 
     torch.manual_seed(0)
-    net = smp.create_model("segformer", encoder_name="mit_b0", encoder_weights=None, classes=3).eval()
+    cfg = transformers.SegformerConfig(hidden_sizes=[32, 64, 160, 256], depths=[2, 2, 2, 2], num_labels=3)
+    net = transformers.SegformerForSemanticSegmentation(cfg).eval()
     img = np.full((96, 160, 3), 230, np.uint8)
     p_one = segformer.predict(net, img, tile=256)
     p_tiled = segformer.predict(net, img, tile=64, overlap=16)

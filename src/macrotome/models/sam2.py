@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 
-BASE = "facebook/sam2.1-hiera-base-plus"
 SIZE = 1024  # tile px at 8 µm/px
 OVERLAP = 128
 LAYERS = ("tissue", "pen", "quality")
@@ -47,19 +46,23 @@ def _modules():
 
 
 def load(weights: Path | str, device: str):
-    """SAM 2.1 from Hugging Face with the fine-tuned weights of ``weights`` (``{"model": state_dict}``)."""
+    """The fine-tuned SAM 2.1 of a folder with ``config.json`` and ``model.safetensors``: the whole ``Sam2Model`` with
+    ``layer_head`` and ``layer_prompts``."""
     import torch
     from transformers import Sam2Model
 
     LayerHead, LayerPrompts = _modules()
-    model = Sam2Model.from_pretrained(BASE)
-    model.layer_head = LayerHead()
-    model.layer_prompts = LayerPrompts()
-    sd = torch.load(weights, map_location="cpu")["model"]
-    missing, unexpected = model.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in sd.items()},
-                                                strict=False)
-    if unexpected or any(not k.startswith("layer_prompts.") for k in missing):
-        raise ValueError(f"{weights}: not a macrotome SAM 2.1 checkpoint ({(missing + unexpected)[:3]})")
+
+    class LayerSam2(Sam2Model):
+        def __init__(self, config):
+            super().__init__(config)
+            self.layer_head = LayerHead()
+            self.layer_prompts = LayerPrompts()
+            self.post_init()
+
+    model, info = LayerSam2.from_pretrained(weights, dtype=torch.float32, output_loading_info=True)
+    if bad := [k for v in info.values() for k in v]:
+        raise ValueError(f"{weights}: not a macrotome SAM 2.1 model ({bad[:3]})")
     return model.to(device).eval()
 
 
