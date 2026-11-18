@@ -8,6 +8,7 @@ import numpy as np
 
 TILE = 2048
 OVERLAP = 512
+MARGIN = 32
 MEAN = (0.485, 0.456, 0.406)
 STD = (0.229, 0.224, 0.225)
 
@@ -63,7 +64,9 @@ def predict(net, image: np.ndarray, tile: int = TILE, overlap: int = OVERLAP) ->
     """``(3, H, W)`` probabilities (tissue, pen, quality) of an RGB uint8 image at 8 µm/px.
 
     Images of at most ``tile**2`` pixels go through in one pass; larger ones in overlapping tiles blended with linear
-    weights across the overlap. Tiles are padded with white (glass).
+    weights across the overlap. Each side of a tile that is an edge of the image gets ``MARGIN`` px of white (glass),
+    then white up to a multiple of 32: zero padding inside the network (grey after normalisation) at the image edge
+    made glass next to it look like tissue.
     """
     import torch
     import torch.nn.functional as F
@@ -73,16 +76,18 @@ def predict(net, image: np.ndarray, tile: int = TILE, overlap: int = OVERLAP) ->
     mean = torch.tensor(MEAN, device=device).view(1, 3, 1, 1)
     std = torch.tensor(STD, device=device).view(1, 3, 1, 1)
 
-    def run(img: np.ndarray) -> np.ndarray:
-        ph, pw = -img.shape[0] % 32, -img.shape[1] % 32
+    def run(img: np.ndarray, top: bool, left: bool, bottom: bool, right: bool) -> np.ndarray:
+        pt, pl, pb, pr = (MARGIN * e for e in (top, left, bottom, right))
+        pb += -(img.shape[0] + pt + pb) % 32
+        pr += -(img.shape[1] + pl + pr) % 32
         x = torch.from_numpy(np.ascontiguousarray(img)).permute(2, 0, 1)[None].to(device)
-        x = (F.pad(x.float(), (0, pw, 0, ph), value=255.0) / 255.0 - mean) / std
+        x = (F.pad(x.float(), (pl, pr, pt, pb), value=255.0) / 255.0 - mean) / std
         with torch.inference_mode(), torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
             p = torch.sigmoid(net(x).float())
-        return p[0, :, : img.shape[0], : img.shape[1]].cpu().numpy()
+        return p[0, :, pt : pt + img.shape[0], pl : pl + img.shape[1]].cpu().numpy()
 
     if h * w <= tile * tile:
-        return run(image)
+        return run(image, True, True, True, True)
 
     def starts(n: int) -> list[int]:
         if n <= tile:
@@ -92,7 +97,7 @@ def predict(net, image: np.ndarray, tile: int = TILE, overlap: int = OVERLAP) ->
     out, total = None, np.zeros((h, w), np.float32)
     for y0 in starts(h):
         for x0 in starts(w):
-            p = run(image[y0 : y0 + tile, x0 : x0 + tile])
+            p = run(image[y0 : y0 + tile, x0 : x0 + tile], y0 == 0, x0 == 0, y0 + tile >= h, x0 + tile >= w)
             if out is None:
                 out = np.zeros((p.shape[0], h, w), np.float32)
             th, tw = p.shape[1:]
