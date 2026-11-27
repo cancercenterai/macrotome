@@ -21,6 +21,9 @@ twice; their references are the datasets' own, not reviewed by us. SegFormer was
 The two SAM models were trained on an earlier label snapshot that still held the 20 breast slides of the held-out
 set; on those 20 slides they score the same as SegFormer models that never saw them (Dice 0.967–0.971).
 
+The held-out tables use our labels of 26 November 2026. SegFormer is release `macrotome-segformer-0.2`; SegFormer fast
+was trained with the recipe and labels of the first release (`macrotome-segformer-0.1`).
+
 ## Metrics
 
 Every tool runs at its own native resolution and is scored at 8 µm/px; pixels a reference leaves undecided are
@@ -33,21 +36,21 @@ over the pixels of all slides of a set.
 
 | Held-out, 98 slides | Dice median | Dice p10 | Boundary F | False tissue (mm²/slide) | Small-fragment recall |
 |---|---|---|---|---|---|
-| **SegFormer (macrotome)** | 0.985 | 0.954 | 0.721 | 3.7 | 0.889 |
-| **SegFormer fast (macrotome)** | 0.984 | 0.953 | 0.704 | 3.7 | 0.882 |
-| **SAM 2.1 tuned (macrotome)** | 0.984 | 0.951 | 0.729 | 5.3 | 0.859 |
-| **SAM 3 tuned (macrotome)** | 0.984 | 0.958 | 0.701 | 3.9 | 0.882 |
-| SlideSegmenter | 0.951 | 0.751 | 0.265 | 14.2 | 0.863 |
-| GrandQC tissue | 0.948 | 0.088 | 0.482 | 13.7 | 0.707 |
-| HEST tissue | 0.914 | 0.658 | 0.193 | 4.1 | 0.450 |
-| Otsu | 0.812 | 0.258 | 0.143 | 19.2 | 0.552 |
+| **SegFormer (macrotome)** | 0.988 | 0.962 | 0.746 | 3.1 | 0.894 |
+| **SegFormer fast (macrotome)** | 0.984 | 0.954 | 0.710 | 3.4 | 0.884 |
+| **SAM 2.1 tuned (macrotome)** | 0.984 | 0.951 | 0.729 | 5.5 | 0.859 |
+| **SAM 3 tuned (macrotome)** | 0.984 | 0.958 | 0.701 | 4.1 | 0.883 |
+| SlideSegmenter | 0.951 | 0.751 | 0.265 | 14.2 | 0.864 |
+| GrandQC tissue | 0.948 | 0.088 | 0.482 | 13.8 | 0.708 |
+| HEST tissue | 0.914 | 0.658 | 0.194 | 4.1 | 0.450 |
+| Otsu | 0.812 | 0.258 | 0.143 | 19.3 | 0.555 |
 
 Other sets (Dice median / p10 / false tissue in mm² per slide):
 
 | | TwI test (224) | TwI OOD, MSKCC IHC (21) | Conflux test (102) | Prostate benchmark (99) |
 |---|---|---|---|---|
-| **SegFormer (macrotome)** | 0.992 / 0.973 / 1.1 | 0.980 / 0.963 / 0.3 | 0.973 / 0.933 / 3.1 | 0.975 / 0.957 / 0.9 |
-| **SegFormer fast (macrotome)** | 0.991 / 0.973 / 1.4 | 0.976 / 0.942 / 0.4 | 0.973 / 0.930 / 3.1 | 0.974 / 0.954 / 0.8 |
+| **SegFormer (macrotome)** | 0.993 / 0.974 / 1.1 | 0.980 / 0.964 / 0.3 | 0.973 / 0.936 / 3.1 | 0.976 / 0.960 / 0.8 |
+| **SegFormer fast (macrotome)** | 0.991 / 0.973 / 1.3 | 0.980 / 0.941 / 0.3 | 0.973 / 0.931 / 3.0 | 0.974 / 0.954 / 0.8 |
 | **SAM 2.1 tuned (macrotome)** | 0.994 / 0.981 / 0.9 | 0.978 / 0.967 / 0.2 | 0.973 / 0.936 / 3.7 | 0.981 / 0.969 / 1.0 |
 | **SAM 3 tuned (macrotome)** | 0.992 / 0.975 / 1.1 | 0.975 / 0.963 / 0.2 | 0.975 / 0.936 / 3.0 | 0.975 / 0.958 / 1.2 |
 | SlideSegmenter | 0.969 / 0.893 / 6.7 | 0.889 / 0.757 / 0.6 | 0.962 / 0.923 / 2.8 | 0.981 / 0.967 / 0.2 |
@@ -62,16 +65,16 @@ some Dice there.
 Where SlideSegmenter does better: on the prostate benchmark, whose references began as SlideSegmenter masks, it
 matches SAM 2.1 and puts the least tissue on glass (0.2 mm² per slide). On Conflux it puts as little tissue on glass
 as macrotome (2.8 against 3.0–3.7 mm² per slide) and finds more of the smallest fragments (small-fragment recall
-0.94 against 0.51–0.56).
+0.94 against 0.46–0.56).
 
 ## Pen and quality
 
 | Held-out, 98 slides | Pen P | Pen R | Pen F1 | Quality P | Quality R | Quality F1 |
 |---|---|---|---|---|---|---|
-| **SegFormer (macrotome)** | 0.971 | 0.908 | 0.938 | 0.708 | 0.793 | 0.748 |
-| **SegFormer fast (macrotome)** | 0.966 | 0.900 | 0.932 | 0.746 | 0.742 | 0.744 |
-| **SAM 2.1 tuned (macrotome)** | 0.981 | 0.837 | 0.903 | 0.827 | 0.646 | 0.725 |
-| **SAM 3 tuned (macrotome)** | 0.968 | 0.899 | 0.932 | 0.870 | 0.591 | 0.704 |
+| **SegFormer (macrotome)** | 0.976 | 0.908 | 0.941 | 0.679 | 0.766 | 0.720 |
+| **SegFormer fast (macrotome)** | 0.974 | 0.894 | 0.932 | 0.716 | 0.725 | 0.721 |
+| **SAM 2.1 tuned (macrotome)** | 0.981 | 0.837 | 0.903 | 0.758 | 0.626 | 0.686 |
+| **SAM 3 tuned (macrotome)** | 0.968 | 0.899 | 0.932 | 0.861 | 0.618 | 0.720 |
 | SlideSegmenter (pen output) | 0.940 | 0.546 | 0.691 | – | – | – |
 
 On the prostate benchmark (13 slides with pen, mostly thin asterisks and dots next to cores) pen F1 is 0.89 for
@@ -98,7 +101,8 @@ its tracker with the adapted image encoder; this package runs the layer heads, p
 ## Examples
 
 Held-out slides from public sources. Blue is tissue, magenta pen, orange quality; the Dice of each layer against the
-reference is printed above each panel.
+reference is printed above each panel. The SegFormer panels were drawn with the first release
+(`macrotome-segformer-0.1`); release 0.2 scores within the ranges quoted below.
 
 **Pale IHC.** ACROBAT breast Ki-67: SlideSegmenter finds a third of the pale section (Dice 0.34); the three macrotome
 models find all of it (0.97) and also mark the pen at the slide edges and the coverslip lines (quality).

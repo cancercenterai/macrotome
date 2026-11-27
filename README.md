@@ -96,11 +96,12 @@ if (file.exists())
 
 ## Which model
 
-All four models return the same three layers, with a median tissue Dice of 0.984–0.985 on the held-out set.
+All four models return the same three layers, with a median tissue Dice of 0.984–0.988 on the held-out set.
 Choose by hardware and by what else you need:
 
 - **`segformer`** (default): you have a GPU. Best pen detection, including thin marks next to biopsies.
-- **`segformer-fast`**: no GPU. 30 s per slide on a CPU, scores close to SegFormer.
+- **`segformer-fast`**: no GPU. 30 s per slide on a CPU, with slightly more tissue error than SegFormer (about
+  0.9 mm² per slide on the held-out set).
 - **`sam2`**: you also annotate by hand. The weights take click and box prompts through transformers' `Sam2Model`.
 - **`sam3`**: you want SAM 3's text prompts ("red ink", "air bubble") or the most precise quality layer. Its base
   weights are gated: request access to [facebook/sam3](https://huggingface.co/facebook/sam3) and run
@@ -108,10 +109,10 @@ Choose by hardware and by what else you need:
 
 | | `--model` | GPU (RTX 3090) | CPU (24 cores) | Pen F1 | Quality precision / recall | Prompts |
 |---|---|---|---|---|---|---|
-| SegFormer | `segformer` | 2 s | 70 s | **0.94** | 0.71 / **0.79** | – |
-| SegFormer fast | `segformer-fast` | **1.5 s** | **30 s** | 0.93 | 0.75 / 0.74 | – |
-| SAM 2.1 tuned | `sam2` | 2 s | 20 min | 0.90 | 0.83 / 0.65 | clicks, boxes |
-| SAM 3 tuned | `sam3` | 10 s | – | 0.93 | **0.87** / 0.59 | clicks, boxes, text |
+| SegFormer | `segformer` | 2 s | 70 s | **0.94** | 0.68 / **0.77** | – |
+| SegFormer fast | `segformer-fast` | **1.5 s** | **30 s** | 0.93 | 0.72 / 0.73 | – |
+| SAM 2.1 tuned | `sam2` | 2 s | 20 min | 0.90 | 0.76 / 0.63 | clicks, boxes |
+| SAM 3 tuned | `sam3` | 10 s | – | 0.93 | **0.86** / 0.62 | clicks, boxes, text |
 
 Time per 50 × 25 mm slide without loading the model; scores on the 98-slide held-out set. Full comparison, model
 descriptions and prompt accuracy: [docs/models.md](docs/models.md).
@@ -120,11 +121,11 @@ descriptions and prompt accuracy: [docs/models.md](docs/models.md).
 
 | Held-out set, 98 slides | Tissue Dice median | Tissue Dice p10 | False tissue (mm²/slide) | Pen F1 |
 |---|---|---|---|---|
-| **macrotome (SegFormer)** | **0.985** | **0.954** | **3.7** | **0.938** |
+| **macrotome (SegFormer)** | **0.988** | **0.962** | **3.1** | **0.941** |
 | [SlideSegmenter](https://github.com/RTLucassen/slidesegmenter) | 0.951 | 0.751 | 14.2 | 0.691 |
-| [GrandQC](https://github.com/cpath-ukk/grandqc) tissue | 0.948 | 0.088 | 13.7 | – |
+| [GrandQC](https://github.com/cpath-ukk/grandqc) tissue | 0.948 | 0.088 | 13.8 | – |
 | [HEST](https://github.com/mahmoodlab/HEST) tissue | 0.914 | 0.658 | 4.1 | – |
-| Otsu | 0.812 | 0.258 | 19.2 | – |
+| Otsu | 0.812 | 0.258 | 19.3 | – |
 
 The held-out set is 98 slides from Tissues with Issues, Conflux (TCGA) and a private breast cohort, reviewed under
 one label specification; SegFormer was trained on none of them. p10 is the 10th percentile of per-slide Dice (how
