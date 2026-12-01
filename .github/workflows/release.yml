@@ -1,8 +1,7 @@
 name: Release
 
-# Push a tag vX.Y.Z whose version equals pyproject.toml's: builds, publishes to PyPI through trusted publishing
-# (a PyPI publisher for this repository, workflow release.yml and environment pypi must exist), then makes a GitHub
-# release with the CHANGELOG section of that version.
+# Push a tag vX.Y.Z whose version equals pyproject.toml's: builds the wheel and sdist and makes a GitHub release with
+# them and the CHANGELOG section of that version. PyPI publishing is left out until the project has a PyPI owner.
 
 on:
   push:
@@ -26,21 +25,8 @@ jobs:
           name: dist
           path: dist/
 
-  pypi:
-    needs: build
-    runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
-
   github-release:
-    needs: pypi
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write

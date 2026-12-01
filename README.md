@@ -28,11 +28,11 @@ analysis, and to show a reviewer where a slide has defects.
 ## Quick start
 
 ```bash
-pip install "macrotome[segformer]"
+pip install "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome@v0.2.0"
 macrotome segment slides/*.svs --out out/
 ```
 
-With uv: `uv add "macrotome[segformer]"`. For the SAM 2.1 and SAM 3 models install the `[segformer,sam]` extras.
+With uv: `uv add "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome@v0.2.0"`. The wheel is also attached to each [GitHub release](https://github.com/cancercenterai/macrotome/releases). For the SAM 2.1 and SAM 3 models install the `[segformer,sam]` extras.
 OpenSlide comes with the package, and the weights are downloaded from Hugging Face on first use. Each slide prints a
 line like
 
