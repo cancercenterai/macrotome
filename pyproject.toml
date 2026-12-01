@@ -1,6 +1,6 @@
 [project]
 name = "macrotome"
-version = "0.1.0"
+version = "0.2.0"
 description = "Tissue, pen and image-quality segmentation for whole-slide images"
 readme = "README.md"
 license = "Apache-2.0"
@@ -8,6 +8,17 @@ license-files = ["LICENSE"]
 authors = [{ name = "Cancer Center AI" }]
 requires-python = ">=3.11"
 keywords = ["pathology", "whole-slide image", "tissue segmentation", "pen marks", "quality control"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
 dependencies = [
     "huggingface-hub>=2.2.0",
     "imagecodecs>=2026.3.6",
@@ -19,6 +30,13 @@ dependencies = [
     "tifffile>=2026.3.3",
     "zarr>=3.1.6",
 ]
+
+[project.urls]
+Homepage = "https://github.com/cancercenterai/macrotome"
+Documentation = "https://github.com/cancercenterai/macrotome/tree/main/docs"
+Changelog = "https://github.com/cancercenterai/macrotome/blob/main/CHANGELOG.md"
+Issues = "https://github.com/cancercenterai/macrotome/issues"
+Models = "https://huggingface.co/CancerCenterAI"
 
 [project.optional-dependencies]
 segformer = ["torch>=2.10.0", "transformers==5.20.2"]

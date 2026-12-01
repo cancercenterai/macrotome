@@ -3,12 +3,12 @@
 **Tissue, pen-marker and artifact segmentation for brightfield whole-slide images.**
 Any stain, organ or scanner. About 2 s per slide on a GPU, 30 s on a 24-core CPU. Results open in QuPath.
 
-[![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
+[![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](https://github.com/cancercenterai/macrotome/blob/main/LICENSE)
 [![Weights: CC BY-NC-SA 4.0](https://img.shields.io/badge/weights-CC%20BY--NC--SA%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/cancercenterai/macrotome/blob/main/pyproject.toml)
 [![Models on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20models-Hugging%20Face-yellow)](https://huggingface.co/CancerCenterAI)
 
-![A pale Ki-67 slide and the tissue, pen and quality layers macrotome finds on it](docs/images/example.jpg)
+![A pale Ki-67 slide and the tissue, pen and quality layers macrotome finds on it](https://raw.githubusercontent.com/cancercenterai/macrotome/main/docs/images/example.jpg)
 
 *Breast Ki-67 slide from ACROBAT, held out from training. The stain is so pale that the large section is hard to
 see; macrotome finds all of the tissue, the marker and printed marks at the slide edges (pen) and the coverslip
@@ -28,13 +28,13 @@ analysis, and to show a reviewer where a slide has defects.
 ## Quick start
 
 ```bash
-pip install "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome"
+pip install "macrotome[segformer]"
 macrotome segment slides/*.svs --out out/
 ```
 
-With uv: `uv add "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome"`. For the SAM 2.1 and
-SAM 3 models install the `[segformer,sam]` extras. OpenSlide comes with the package, and the weights are downloaded
-from Hugging Face on first use. Each slide prints a line like
+With uv: `uv add "macrotome[segformer]"`. For the SAM 2.1 and SAM 3 models install the `[segformer,sam]` extras.
+OpenSlide comes with the package, and the weights are downloaded from Hugging Face on first use. Each slide prints a
+line like
 
 ```text
 slide.svs: tissue 121.4 mm², pen 72.7 mm², quality 63.0 mm² (0.6 s read, 2.6 s model) -> out
@@ -82,6 +82,8 @@ Load the model once and reuse it for every slide.
   *File › Import objects from file*.
 - **A whole project:** run macrotome on the project's slides, then open *Automate › Script editor* in QuPath, paste
   the script below, set `outDir` and choose *Run › Run for project*.
+- **Without Python:** the [QuPath extension](https://github.com/cancercenterai/macrotome-qupath-extension) runs
+  SegFormer and SegFormer fast inside QuPath and adds the three annotations itself.
 
 ```groovy
 import qupath.lib.common.GeneralTools
@@ -115,7 +117,7 @@ Choose by hardware and by what else you need:
 | SAM 3 tuned | `sam3` | 10 s | – | 0.93 | **0.86** / 0.62 | clicks, boxes, text |
 
 Time per 50 × 25 mm slide without loading the model; scores on the 98-slide held-out set. Full comparison, model
-descriptions and prompt accuracy: [docs/models.md](docs/models.md).
+descriptions and prompt accuracy: [docs/models.md](https://github.com/cancercenterai/macrotome/blob/main/docs/models.md).
 
 ## Results
 
@@ -129,7 +131,7 @@ descriptions and prompt accuracy: [docs/models.md](docs/models.md).
 
 The held-out set is 98 slides from Tissues with Issues, Conflux (TCGA) and a private breast cohort, reviewed under
 one label specification; SegFormer was trained on none of them. p10 is the 10th percentile of per-slide Dice (how
-bad the worst tenth gets). [docs/results.md](docs/results.md) has four more test sets (446 slides), quality scores,
+bad the worst tenth gets). [docs/results.md](https://github.com/cancercenterai/macrotome/blob/main/docs/results.md) has four more test sets (446 slides), quality scores,
 metric definitions and examples against SlideSegmenter. On one of those sets, a prostate set whose references began
 as SlideSegmenter masks, SlideSegmenter scores level with or above macrotome.
 
@@ -142,11 +144,11 @@ as SlideSegmenter masks, SlideSegmenter scores level with or above macrotome.
 - **Frozen sections, cytology and TMAs** are few in the training data; scores on them are less certain.
 - **Brightfield only**: not for fluorescence or multiplex images, and **not for clinical use**.
 
-Training data, recipes and what was tried: [docs/training.md](docs/training.md).
+Training data, recipes and what was tried: [docs/training.md](https://github.com/cancercenterai/macrotome/blob/main/docs/training.md).
 
 ## Licence
 
-- **Code:** Apache-2.0 ([LICENSE](LICENSE)).
+- **Code:** Apache-2.0 ([LICENSE](https://github.com/cancercenterai/macrotome/blob/main/LICENSE)).
 - **Weights:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): research and other
   non-commercial use, with attribution, and adaptations under the same terms. The training data include sets under
   non-commercial and share-alike terms (PANDA: CC BY-NC-SA 4.0; Artefact-LISA and part of TwI: non-commercial).
