@@ -2,6 +2,8 @@
 
 **Tissue, pen-marker and artifact segmentation for brightfield whole-slide images.**
 Any stain, organ or scanner. About 2 s per slide on a GPU, 30 s on a 24-core CPU. Results open in QuPath.
+[Try it in your browser](https://huggingface.co/spaces/CancerCenterAI/macrotome) on example slides or an image of
+your own, without installing anything.
 
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](https://github.com/cancercenterai/macrotome/blob/main/LICENSE)
 [![Weights: CC BY-NC-SA 4.0](https://img.shields.io/badge/weights-CC%20BY--NC--SA%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
@@ -163,7 +165,17 @@ Training data, recipes and what was tried: [docs/training.md](https://github.com
 
 ## Citation
 
-To be added with the first release.
+If you use macrotome, please cite this repository:
+
+```bibtex
+@software{macrotome,
+  author  = {{Cancer Center AI}},
+  title   = {macrotome: tissue, pen and quality segmentation for whole-slide images},
+  version = {0.2.0},
+  year    = {2026},
+  url     = {https://github.com/cancercenterai/macrotome}
+}
+```
 
 ## Acknowledgements
 
