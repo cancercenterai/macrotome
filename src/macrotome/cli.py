@@ -8,15 +8,18 @@ from pathlib import Path
 
 
 def _quiet() -> None:
-    """Turn off the download and weight-loading progress bars of the Hugging Face libraries."""
+    """Turn off the progress bars and warnings of the Hugging Face libraries (downloads, loading weights)."""
     from huggingface_hub.utils import disable_progress_bars
+    from huggingface_hub.utils import logging as hub_logging
 
     disable_progress_bars()
+    hub_logging.set_verbosity_error()
     try:
         from transformers.utils import logging as transformers_logging
     except ImportError:
         return
     transformers_logging.disable_progress_bar()
+    transformers_logging.set_verbosity_error()
 
 
 def _segment(args: argparse.Namespace) -> None:
