@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use macrotome, please cite it as below."
+title: "macrotome: tissue, pen and quality segmentation for whole-slide images"
+type: software
+authors:
+  - name: "Cancer Center AI"
+version: 0.2.0
+date-released: 2026-12-08
+license: Apache-2.0
+repository-code: "https://github.com/cancercenterai/macrotome"
+url: "https://huggingface.co/spaces/CancerCenterAI/macrotome"
+abstract: >-
+  Tissue, pen-marker and artifact (quality) segmentation of brightfield whole-slide images, for any stain, organ and
+  scanner, at 8 µm/px. The code is Apache-2.0; the model weights on Hugging Face are CC BY-NC-SA 4.0.
+keywords:
+  - pathology
+  - whole-slide image
+  - tissue segmentation
+  - pen marks
+  - quality control

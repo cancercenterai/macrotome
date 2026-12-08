@@ -161,7 +161,8 @@ Training data, recipes and what was tried: [docs/training.md](https://github.com
 
 ## Citation
 
-If you use macrotome, please cite this repository:
+If you use macrotome, please cite it as below. GitHub's *Cite this repository* button gives the same entry, from
+[CITATION.cff](CITATION.cff).
 
 ```bibtex
 @software{macrotome,
