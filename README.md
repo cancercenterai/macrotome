@@ -106,10 +106,10 @@ Choose by hardware and by what else you need:
 - **`segformer`** (default): you have a GPU. Best pen detection, including thin marks next to biopsies.
 - **`segformer-fast`**: no GPU. 30 s per slide on a CPU, with slightly more tissue error than SegFormer (about
   0.9 mm² per slide on the held-out set).
+- **`sam3`**: you want the most precise quality layer (fewest false defects), or SAM 3's text prompts ("red ink",
+  "air bubble"), on a GPU: it is impractical on a CPU. Its base weights are gated: request access to
+  [facebook/sam3](https://huggingface.co/facebook/sam3) and run `hf auth login` first.
 - **`sam2`**: you also annotate by hand. The weights take click and box prompts through transformers' `Sam2Model`.
-- **`sam3`**: you want SAM 3's text prompts ("red ink", "air bubble") or the most precise quality layer. Its base
-  weights are gated: request access to [facebook/sam3](https://huggingface.co/facebook/sam3) and run
-  `hf auth login` first.
 
 | | `--model` | GPU (RTX 3090) | CPU (24 cores) | Pen F1 | Quality precision / recall | Prompts |
 |---|---|---|---|---|---|---|
