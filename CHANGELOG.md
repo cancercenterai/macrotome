@@ -11,7 +11,7 @@ Install from GitHub: `pip install "macrotome[segformer] @ git+https://github.com
 - SegFormer weights `macrotome-segformer-0.2`, retrained on the reviewed labels of 23 November 2026 with 1024 px
   training crops. `macrotome.load("segformer")` downloads them; the first release stays available at revision
   `eb6a7f3750eb1cddfd98f4151d914f2afdfd17d3` (`macrotome.hub.weights_path("segformer", revision=...)`). The tables in
-  [docs/results.md](docs/results.md) are scored on the labels of 26 November 2026.
+  [docs/results.md](docs/results.md) are scored on the labels of 7 December 2026.
 - New model `segformer-fast` (MiT-B0): about 2.4 times faster on a CPU, with slightly more tissue error.
 - Each model has its own Hugging Face repository under `CancerCenterAI`, with `config.json` + `model.safetensors`
   (SAM 3: `lora.json` + `lora.safetensors`) instead of a pickled `.pt` file. `MACROTOME_HF_NAMESPACE` replaces

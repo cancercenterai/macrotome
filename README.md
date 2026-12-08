@@ -9,6 +9,7 @@ your own, without installing anything.
 [![Weights: CC BY-NC-SA 4.0](https://img.shields.io/badge/weights-CC%20BY--NC--SA%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://github.com/cancercenterai/macrotome/blob/main/pyproject.toml)
 [![Models on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20models-Hugging%20Face-yellow)](https://huggingface.co/CancerCenterAI)
+[![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20demo-try%20in%20your%20browser-yellow)](https://huggingface.co/spaces/CancerCenterAI/macrotome)
 
 ![A pale Ki-67 slide and the tissue, pen and quality layers macrotome finds on it](https://raw.githubusercontent.com/cancercenterai/macrotome/main/docs/images/example.jpg)
 
@@ -101,31 +102,32 @@ Choose by hardware and by what else you need:
 
 - **`segformer`** (default): you have a GPU. Best pen detection, including thin marks next to biopsies.
 - **`segformer-fast`**: no GPU. 30 s per slide on a CPU, with slightly more tissue error than SegFormer (about
-  0.9 mm² per slide on the held-out set).
-- **`sam3`**: you want the most precise quality layer (fewest false defects), or SAM 3's text prompts ("red ink",
-  "air bubble"), on a GPU: it is impractical on a CPU. Its base weights are gated: request access to
-  [facebook/sam3](https://huggingface.co/facebook/sam3) and run `hf auth login` first.
+  0.7 mm² per slide on the held-out set).
+- **`sam3`**: you want the most precise quality layer (fewest false defects, at a lower recall), or SAM 3's text
+  prompts ("red ink", "air bubble"), on a GPU: it is impractical on a CPU. Its base weights are gated: request access
+  to [facebook/sam3](https://huggingface.co/facebook/sam3) and run `hf auth login` first.
 - **`sam2`**: you also annotate by hand. The weights take click and box prompts through transformers' `Sam2Model`.
 
 | | `--model` | GPU (RTX 3090) | CPU (24 cores) | Pen F1 | Quality precision / recall | Prompts |
 |---|---|---|---|---|---|---|
-| SegFormer | `segformer` | 2 s | 70 s | **0.94** | 0.68 / **0.77** | – |
-| SegFormer fast | `segformer-fast` | **1.5 s** | **30 s** | 0.93 | 0.72 / 0.73 | – |
-| SAM 2.1 tuned | `sam2` | 2 s | 20 min | 0.90 | 0.76 / 0.63 | clicks, boxes |
-| SAM 3 tuned | `sam3` | 10 s | – | 0.93 | **0.86** / 0.62 | clicks, boxes, text |
+| [SegFormer](https://huggingface.co/CancerCenterAI/macrotome-segformer) | `segformer` | 2 s | 70 s | **0.94** | 0.73 / **0.82** | – |
+| [SegFormer fast](https://huggingface.co/CancerCenterAI/macrotome-segformer-fast) | `segformer-fast` | **1.5 s** | **30 s** | 0.93 | 0.78 / 0.79 | – |
+| [SAM 2.1 tuned](https://huggingface.co/CancerCenterAI/macrotome-sam2.1) | `sam2` | 2 s | 20 min | 0.90 | 0.85 / 0.70 | clicks, boxes |
+| [SAM 3 tuned](https://huggingface.co/CancerCenterAI/macrotome-sam3) | `sam3` | 10 s | – | 0.93 | **0.90** / 0.64 | clicks, boxes, text |
 
-Time per 50 × 25 mm slide without loading the model; scores on the 98-slide held-out set. Full comparison, model
+Model names link to the weights on Hugging Face, which are downloaded on first use. Time per 50 × 25 mm slide without
+loading the model; scores on the 98-slide held-out set with the labels of 7 December 2026. Full comparison, model
 descriptions and prompt accuracy: [docs/models.md](https://github.com/cancercenterai/macrotome/blob/main/docs/models.md).
 
 ## Results
 
 | Held-out set, 98 slides | Tissue Dice median | Tissue Dice p10 | False tissue (mm²/slide) | Pen F1 |
 |---|---|---|---|---|
-| **macrotome (SegFormer)** | **0.988** | **0.962** | **3.1** | **0.941** |
-| [SlideSegmenter](https://github.com/RTLucassen/slidesegmenter) | 0.951 | 0.751 | 14.2 | 0.691 |
+| **macrotome (SegFormer)** | **0.988** | **0.962** | **3.1** | **0.940** |
+| [SlideSegmenter](https://github.com/RTLucassen/slidesegmenter) | 0.951 | 0.751 | 14.1 | 0.692 |
 | [GrandQC](https://github.com/cpath-ukk/grandqc) tissue | 0.948 | 0.088 | 13.8 | – |
 | [HEST](https://github.com/mahmoodlab/HEST) tissue | 0.914 | 0.658 | 4.1 | – |
-| Otsu | 0.812 | 0.258 | 19.3 | – |
+| Otsu | 0.812 | 0.261 | 19.2 | – |
 
 The held-out set is 98 slides from Tissues with Issues, Conflux (TCGA) and a private breast cohort, reviewed under
 one label specification; SegFormer was trained on none of them. p10 is the 10th percentile of per-slide Dice (how
@@ -136,7 +138,7 @@ as SlideSegmenter masks, SlideSegmenter scores level with or above macrotome.
 ## Limitations
 
 - **Red marker over H&E** is often called tissue: few training slides have red marker labelled as pen.
-- **Quality** is the least reliable layer (F1 about 0.7): use it to point a reviewer to defects, not as a
+- **Quality** is the least reliable layer (F1 0.75–0.78): use it to point a reviewer to defects, not as a
   measurement. The layer is one class and does not tell defect types apart.
 - **Resolution:** the models see 8 µm/px, so blur and fine debris that show only at high magnification are missed.
 - **Frozen sections, cytology and TMAs** are few in the training data; scores on them are less certain.
