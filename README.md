@@ -12,10 +12,6 @@ your own, without installing anything.
 
 ![A pale Ki-67 slide and the tissue, pen and quality layers macrotome finds on it](https://raw.githubusercontent.com/cancercenterai/macrotome/main/docs/images/example.jpg)
 
-*Breast Ki-67 slide from ACROBAT, held out from training. The stain is so pale that the large section is hard to
-see; macrotome finds all of the tissue, the marker and printed marks at the slide edges (pen) and the coverslip
-edges, scratches and debris (quality).*
-
 macrotome returns three masks per slide, at 8 µm/px:
 
 | Layer | What it marks |
