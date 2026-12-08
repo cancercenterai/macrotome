@@ -35,10 +35,10 @@ OpenSlide comes with the package, and the weights are downloaded from Hugging Fa
 line like
 
 ```text
-slide.svs: tissue 121.4 mm², pen 72.7 mm², quality 63.0 mm² (0.6 s read, 2.6 s model) -> out
+slide.svs: tissue 121.4 mm², pen 72.7 mm², quality 63.0 mm² (0.6 s read, 2.6 s model) -> out/slide.*
 ```
 
-and writes four files to `out/`:
+on stderr (`--quiet` turns it off) and writes four files to `out/`:
 
 | File | Content |
 |---|---|

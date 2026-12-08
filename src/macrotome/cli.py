@@ -3,20 +3,38 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
+
+
+def _quiet() -> None:
+    """Turn off the download and weight-loading progress bars of the Hugging Face libraries."""
+    from huggingface_hub.utils import disable_progress_bars
+
+    disable_progress_bars()
+    try:
+        from transformers.utils import logging as transformers_logging
+    except ImportError:
+        return
+    transformers_logging.disable_progress_bar()
 
 
 def _segment(args: argparse.Namespace) -> None:
     from macrotome.segment import Segmenter
 
+    if args.quiet:
+        _quiet()
     seg = Segmenter(args.model, args.weights, args.device, args.tile)
     slides = [p for s in args.slides for p in (sorted(Path(s).iterdir()) if Path(s).is_dir() else [Path(s)])]
     for s in slides:
         res = seg.segment(s, args.base_mpp, args.threshold)
         files = res.write(args.out, probs=args.probs)
+        if args.quiet:
+            continue
         areas = ", ".join(f"{k} {v['area_mm2']:.1f} mm²" for k, v in res.summary()["layers"].items())
+        outputs = files["summary"].parent / f"{Path(res.slide).stem}.*"
         print(f"{s.name}: {areas} ({res.seconds['read']:.1f} s read, {res.seconds['model']:.1f} s model) "
-              f"-> {files['layers'].parent}")
+              f"-> {outputs}", file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -33,6 +51,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--base-mpp", type=float, help="level-0 µm/px when the slide does not say")
     p.add_argument("--threshold", type=float, default=0.5)
     p.add_argument("--probs", action="store_true", help="also write per-layer probabilities")
+    p.add_argument("--quiet", action="store_true", help="no line per slide and no progress bars; errors still show")
     p.set_defaults(func=_segment)
     args = parser.parse_args(argv)
     args.func(args)

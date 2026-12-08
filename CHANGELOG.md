@@ -22,6 +22,8 @@ Install from GitHub: `pip install "macrotome[segformer] @ git+https://github.com
 - SegFormer runs on transformers' `SegformerForSemanticSegmentation`; the `segformer` extra no longer needs
   segmentation_models_pytorch or timm. Its outputs equal the first release's loader bit for bit.
 - SAM 2.1 loads the whole fine-tuned model from its own files, without first downloading the base weights.
+- `macrotome segment` prints its line per slide on stderr, ending with the slide's files (`out/slide.*`);
+  `--quiet` turns the line and the download progress bars off.
 
 ### Fixed
 
