@@ -5,7 +5,7 @@ type: software
 authors:
   - name: "Cancer Center AI"
 version: 0.2.0
-date-released: 2026-12-08
+date-released: 2026-12-09
 license: Apache-2.0
 repository-code: "https://github.com/cancercenterai/macrotome"
 url: "https://huggingface.co/spaces/CancerCenterAI/macrotome"
