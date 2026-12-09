@@ -11,7 +11,7 @@ your own, without installing anything.
 [![Models on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20models-Hugging%20Face-yellow)](https://huggingface.co/CancerCenterAI)
 [![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20demo-try%20in%20your%20browser-yellow)](https://huggingface.co/spaces/CancerCenterAI/macrotome)
 
-![A pale Ki-67 slide and the tissue, pen and quality layers macrotome finds on it](https://raw.githubusercontent.com/cancercenterai/macrotome/main/docs/images/example.jpg)
+![A pale Ki-67 slide and the tissue, pen and quality layers macrotome finds on it](docs/images/example.jpg)
 
 macrotome returns three masks per slide, at 8 µm/px:
 
