@@ -137,10 +137,11 @@ as SlideSegmenter masks, SlideSegmenter scores level with or above macrotome.
 
 ## Limitations
 
-- **Red marker over H&E** is often called tissue: few training slides have red marker labelled as pen.
 - **Quality** is the least reliable layer (F1 0.75–0.78): use it to point a reviewer to defects, not as a
   measurement. The layer is one class and does not tell defect types apart.
 - **Resolution:** the models see 8 µm/px, so blur and fine debris that show only at high magnification are missed.
+- **Thick red marker over H&E** can be called tissue. On the held-out set this happened on one of 98 slides, a
+  heavy red ring drawn over the section ([example](https://github.com/cancercenterai/macrotome/blob/main/docs/results.md#examples)).
 - **Frozen sections, cytology and TMAs** are few in the training data; scores on them are less certain.
 - **Brightfield only**: not for fluorescence or multiplex images, and **not for clinical use**.
 
