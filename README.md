@@ -145,7 +145,7 @@ as SlideSegmenter masks, SlideSegmenter scores level with or above macrotome.
 - **Frozen sections, cytology and TMAs** are few in the training data; scores on them are less certain.
 - **Brightfield only**: not for fluorescence or multiplex images, and **not for clinical use**.
 
-Training data, recipes and what was tried: [docs/training.md](https://github.com/cancercenterai/macrotome/blob/main/docs/training.md).
+Training data and recipes: [docs/training.md](https://github.com/cancercenterai/macrotome/blob/main/docs/training.md).
 
 ## Licence
 
