@@ -1,7 +1,9 @@
 name: Release
 
-# Push a tag vX.Y.Z whose version equals pyproject.toml's: builds the wheel and sdist and makes a GitHub release with
-# them and the CHANGELOG section of that version. PyPI publishing is left out until the project has a PyPI owner.
+# Push a tag vX.Y.Z whose version equals pyproject.toml's: builds the wheel and sdist, publishes them to PyPI through
+# trusted publishing (PyPI's publisher for this repository names workflow release.yml and environment pypi; no API
+# token), then makes a GitHub release with them and the CHANGELOG section of that version. A file uploaded to PyPI can
+# never be replaced: a mistake needs a new version.
 
 on:
   push:
@@ -19,14 +21,31 @@ jobs:
         run: |
           version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, pyproject $version"; exit 1; }
+      - name: CHANGELOG.md has a section for this version
+        run: grep -q "^## ${GITHUB_REF_NAME#v} " CHANGELOG.md || { echo "no '## ${GITHUB_REF_NAME#v} ' in CHANGELOG.md"; exit 1; }
       - run: uv build
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
 
-  github-release:
+  pypi:
     needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/macrotome
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    needs: pypi
     runs-on: ubuntu-latest
     permissions:
       contents: write
