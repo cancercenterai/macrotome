@@ -4,8 +4,8 @@ title: "macrotome: tissue, pen and quality segmentation for whole-slide images"
 type: software
 authors:
   - name: "Cancer Center AI"
-version: 0.2.0
-date-released: 2026-12-09
+version: 0.2.1
+date-released: 2026-12-26
 license: Apache-2.0
 repository-code: "https://github.com/cancercenterai/macrotome"
 url: "https://huggingface.co/spaces/CancerCenterAI/macrotome"

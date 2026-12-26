@@ -11,7 +11,7 @@ your own, without installing anything.
 [![Models on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20models-Hugging%20Face-yellow)](https://huggingface.co/CancerCenterAI)
 [![Demo on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20demo-try%20in%20your%20browser-yellow)](https://huggingface.co/spaces/CancerCenterAI/macrotome)
 
-![A pale Ki-67 slide and the tissue, pen and quality layers macrotome finds on it](docs/images/example.jpg)
+![A pale Ki-67 slide and the tissue, pen and quality layers macrotome finds on it](https://raw.githubusercontent.com/cancercenterai/macrotome/main/docs/images/example.jpg)
 
 macrotome returns three masks per slide, at 8 µm/px:
 
@@ -27,13 +27,14 @@ analysis, and to show a reviewer where a slide has defects.
 ## Quick start
 
 ```bash
-pip install "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome@v0.2.0"
+pip install "macrotome[segformer]"
 macrotome segment slides/*.svs --out out/
 ```
 
-With uv: `uv add "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome@v0.2.0"`. The wheel is also attached to each [GitHub release](https://github.com/cancercenterai/macrotome/releases). For the SAM 2.1 and SAM 3 models install the `[segformer,sam]` extras.
-OpenSlide comes with the package, and the weights are downloaded from Hugging Face on first use. Each slide prints a
-line like
+With uv: `uv add "macrotome[segformer]"` in a project, or `uv tool install "macrotome[segformer]"` for the
+`macrotome` command alone. For the SAM 2.1 and SAM 3 models install the `[segformer,sam]` extras.
+OpenSlide comes with the package, and the weights are downloaded from Hugging Face on first use; the code is
+Apache-2.0, the weights are for non-commercial use only ([Licence](#licence)). Each slide prints a line like
 
 ```text
 slide.svs: tissue 121.4 mm², pen 72.7 mm², quality 63.0 mm² (0.6 s read, 2.6 s model) -> out/slide.*
@@ -165,13 +166,13 @@ Training data and recipes: [docs/training.md](https://github.com/cancercenterai/
 ## Citation
 
 If you use macrotome, please cite it as below. GitHub's *Cite this repository* button gives the same entry, from
-[CITATION.cff](CITATION.cff).
+[CITATION.cff](https://github.com/cancercenterai/macrotome/blob/main/CITATION.cff).
 
 ```bibtex
 @software{macrotome,
   author  = {{Cancer Center AI}},
   title   = {macrotome: tissue, pen and quality segmentation for whole-slide images},
-  version = {0.2.0},
+  version = {0.2.1},
   year    = {2026},
   url     = {https://github.com/cancercenterai/macrotome}
 }

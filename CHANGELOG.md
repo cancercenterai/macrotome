@@ -2,6 +2,16 @@
 
 Changes to the macrotome package and to the weights it downloads.
 
+## 0.2.1 (2026-12-26)
+
+The first release on PyPI: `pip install "macrotome[segformer]"`. The code and the weights are those of 0.2.0.
+
+### Changed
+
+- The README is also the PyPI page: its figure and links point to GitHub by full URL, and it installs from PyPI.
+- The release workflow publishes each tagged version to PyPI through trusted publishing before making the GitHub
+  release.
+
 ## 0.2.0 (2026-12-09)
 
 Install from GitHub: `pip install "macrotome[segformer] @ git+https://github.com/cancercenterai/macrotome@v0.2.0"`; the wheel and sdist are attached to the GitHub release.

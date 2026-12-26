@@ -1,6 +1,6 @@
 [project]
 name = "macrotome"
-version = "0.2.0"
+version = "0.2.1"
 description = "Tissue, pen and image-quality segmentation for whole-slide images"
 readme = "README.md"
 license = "Apache-2.0"
@@ -37,6 +37,7 @@ Documentation = "https://github.com/cancercenterai/macrotome/tree/main/docs"
 Changelog = "https://github.com/cancercenterai/macrotome/blob/main/CHANGELOG.md"
 Issues = "https://github.com/cancercenterai/macrotome/issues"
 Models = "https://huggingface.co/CancerCenterAI"
+Demo = "https://huggingface.co/spaces/CancerCenterAI/macrotome"
 
 [project.optional-dependencies]
 segformer = ["torch>=2.10.0", "transformers==5.20.2"]
